@@ -723,6 +723,39 @@ canvas {
   border: 1px solid rgba(148, 179, 255, 0.16);
 }
 
+/* --- 水墨山水传统朱砂闲章（右起竖排：全息·山水） --- */
+.ink-seal {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 16;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 4px;
+  border: 2px solid rgba(190, 44, 34, 0.88);
+  background: rgba(190, 44, 34, 0.1);
+  color: #b92b22;
+  font-family: 'STKaiti', 'KaiTi', 'Songti SC', serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.05;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: 0 2px 10px rgba(185, 43, 34, 0.18);
+  opacity: 0.9;
+}
+
+.ink-seal .seal-col {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.12em;
+}
+
 /* --- 魔方还原步序队列 --- */
 .solve-queue-wrap {
   margin-bottom: 8px;

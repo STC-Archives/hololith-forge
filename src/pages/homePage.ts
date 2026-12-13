@@ -312,6 +312,26 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'ink') {
+    return `
+      <div class="card-preview preview-ink" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="360" height="150" fill="#e8e0cf" />
+          <circle cx="256" cy="42" r="16" fill="#c83e2b" opacity="0.86" />
+          <path d="M0 105 Q 60 52, 118 82 T 242 64 T 360 94 L 360 150 L 0 150 Z" fill="#9aa7ad" opacity="0.65" />
+          <path d="M-10 122 Q 48 44, 102 96 T 206 72 T 318 96 L 360 112 L 360 150 L -10 150 Z" fill="#43535c" opacity="0.78" />
+          <path d="M-10 138 Q 42 74, 88 118 L 136 150 L -10 150 Z" fill="#161c22" opacity="0.92" />
+          <path d="M250 150 Q 305 78, 368 120 L 368 150 Z" fill="#1c252c" opacity="0.88" />
+          <rect y="114" width="360" height="36" fill="#d9d2c1" opacity="0.72" />
+          <path d="M138 128 Q 166 134, 196 127 Q 168 139, 138 128 Z" fill="#12171c" />
+          <circle cx="192" cy="122" r="2.6" fill="#f59e0b" />
+          <path d="M150 48 Q 156 44, 162 48 M172 54 Q 177 51, 182 54 M160 60 Q 165 57, 170 60" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
+        <span class="preview-stat">Ink NPR · Caustics</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

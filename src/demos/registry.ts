@@ -10,6 +10,7 @@ import { mountCullingPage } from '../pages/cullingPage';
 import { mountCloudsPage } from '../pages/cloudsPage';
 import { mountReactionDiffusionPage } from '../pages/reactionDiffusionPage';
 import { mountPathTracerPage } from '../pages/pathtracerPage';
+import { mountInkLandscapePage } from '../pages/inkLandscapePage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -42,6 +43,7 @@ export interface DemoDefinition {
     | 'clouds'
     | 'reaction'
     | 'pathtracer'
+    | 'ink'
     | 'generic';
   pageTitle: string;
   mount: PageMountFn;
@@ -220,6 +222,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · Compute 路径追踪器',
     mount: mountPathTracerPage,
   },
+  {
+    id: 'ink-landscape',
+    path: '/ink-landscape',
+    number: '12',
+    title: '水墨山水 · 烟雨行舟',
+    subtitle: 'Ink-Wash Post-FX · River Caustics · Xuan Paper',
+    description:
+      '全套 WebGPU + TSL 中国传统水墨山水画卷：披麻皴法喀斯特群峰、实时双层 Worley 焦散烟波江水、一叶蓑笠孤舟、96 棵实例化古松、GPU 振翅归雁、谷间流雾与屏幕空间深度毛笔勾线+宣纸洇墨后处理。',
+    category: 'shader',
+    tags: ['Ink-Wash NPR', 'River Caustics', 'Depth Sobel', 'Xuan Paper', '3 Palettes'],
+    accent: '#c83e2b',
+    previewVariant: 'ink',
+    pageTitle: 'Hololith Forge · 水墨山水 · 烟雨行舟',
+    mount: mountInkLandscapePage,
+  },
 ];
 
 export interface UpcomingIdea {
@@ -235,13 +252,13 @@ export const UPCOMING_IDEAS: UpcomingIdea[] = [
     note: 'Tessendorf Phillips 频谱 + GPU 蝶形 IFFT 生成真实深海涌浪、白沫与折射焦散',
   },
   {
-    title: 'GPU 实时 L-System / 过程化星球地形',
+    title: 'GPU 实时过程化星球地形与大气环',
     category: 'interactive',
     note: '基于球面分形噪声与四叉树/CDLOD 的可缩放行星表面与大气环渲染',
   },
   {
-    title: 'WebGPU 实时屏幕空间焦散与水墨后处理',
-    category: 'shader',
-    note: '探索 TSL RenderPipeline MRT 多渲染目标、Kuwahara 油画滤镜与描边风格化渲染',
+    title: 'WebGPU Compute 柔体与刚体物理碰撞箱',
+    category: 'compute',
+    note: 'XPBD 约束求解器实现数百个弹性软体果冻块与刚体在显存中的实时堆叠碰撞',
   },
 ];
