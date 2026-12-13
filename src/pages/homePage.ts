@@ -257,51 +257,58 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
       <div class="home-container">
         <header class="home-hero">
           <div class="hero-meta-row">
-            <span class="badge" id="home-gpu-badge">WEGBPU READY</span>
-            <span class="hero-stack-tag">Three.js 0.187 · TSL · Vite 8 · TS 7</span>
+            <span class="badge" id="home-gpu-badge">COGITATOR INIT</span>
+            <a
+              class="hero-stack-tag"
+              href="https://github.com/STC-Archives/hololith-forge"
+              target="_blank"
+              rel="noreferrer"
+            >
+              STC-ARCHIVES / hololith-forge · Three.js 0.187 · TSL
+            </a>
           </div>
           <h1 class="hero-title">
-            Computer Graphics <span class="title-gradient">Playground</span>
+            Hololith <span class="title-gradient">Forge</span>
           </h1>
           <p class="hero-subtitle">
-            我的个人实时计算机图形学实验室 —— 基于最新 WebGPU 与 Three.js Shading Language (TSL)，持续沉淀 GPU 计算着色器、程序化材质、物理模拟与三维交互实验。
+            隶属 STC-Archives 档案馆的实时全息石板锻炉 —— 以 WebGPU 思算核心与 Three.js Shading Language (TSL) 为机魂，持续锻造并归档大规模粒子、流体、织物、光线步进、程序化材质与 GPU 驱动渲染蓝图。
           </p>
 
           <div class="hero-stats">
             <div class="stat-box">
               <span class="stat-num" id="home-demo-total">${DEMO_REGISTRY.length}</span>
-              <span class="stat-label">在线实验 Demos</span>
+              <span class="stat-label">已归档 STC 蓝图</span>
             </div>
             <div class="stat-box">
               <span class="stat-num">WebGPU</span>
-              <span class="stat-label">原生计算与渲染管线</span>
+              <span class="stat-label">思算机并行渲染管线</span>
             </div>
             <div class="stat-box">
               <span class="stat-num">TSL</span>
-              <span class="stat-label">节点式着色语言</span>
+              <span class="stat-label">节点式光影圣典</span>
             </div>
           </div>
         </header>
 
-        <section class="home-toolbar" aria-label="实验筛选与搜索">
+        <section class="home-toolbar" aria-label="STC 蓝图筛选与搜索">
           <div class="filter-pills" id="home-filter-pills" role="tablist"></div>
           <label class="search-box">
             <span class="search-icon" aria-hidden="true">⌕</span>
             <input
               id="home-search-input"
               type="search"
-              placeholder="搜索实验名称、技术标签（如 Curl、PBR、魔方）…"
+              placeholder="检索 STC 蓝图、技术标签（如 Curl、SPH、Indirect）…"
               autocomplete="off"
             />
           </label>
         </section>
 
-        <section class="demo-grid" id="home-demo-grid" aria-label="图形学实验列表"></section>
+        <section class="demo-grid" id="home-demo-grid" aria-label="STC 全息蓝图列表"></section>
 
-        <section class="home-roadmap" aria-label="后续实验与扩展指引">
+        <section class="home-roadmap" aria-label="待掘 STC 蓝图与扩展指引">
           <div class="section-head">
-            <h2>后续实验规划 · Roadmap</h2>
-            <span class="section-hint">新增 Demo 只需在 <code>src/demos/registry.ts</code> 注册一条配置即可自动接入</span>
+            <h2>待掘 STC 蓝图 · Forge Roadmap</h2>
+            <span class="section-hint">归档新全息蓝图只需在 <code>src/demos/registry.ts</code> 追加一条配置即可自动接入</span>
           </div>
           <div class="roadmap-grid">
             ${UPCOMING_IDEAS.map(
@@ -317,8 +324,8 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
         </section>
 
         <footer class="home-footer">
-          <span>CG Lab · Built with Three.js WebGPU &amp; TSL</span>
-          <span>每个实验独立路由与显存生命周期管理</span>
+          <span>STC-Archives / hololith-forge · Praise the Omnissiah</span>
+          <span>每项 STC 蓝图独立路由与显存生命周期管理</span>
         </footer>
       </div>
     </div>
@@ -402,7 +409,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
           ${renderPreviewArtwork(demo)}
           <div class="card-body">
             <div class="card-top-meta">
-              <span class="card-number">DEMO ${demo.number}</span>
+              <span class="card-number">STC-${demo.number}</span>
               <span class="card-cat">${DEMO_CATEGORY_LABELS[demo.category]}</span>
             </div>
             <h2 class="card-title">${demo.title}</h2>
@@ -412,7 +419,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
               ${demo.tags.map((tag) => `<span class="tag-chip">${tag}</span>`).join('')}
             </div>
             <div class="card-cta">
-              <span>进入实验</span>
+              <span>激活全息投影</span>
               <span class="cta-arrow" aria-hidden="true">→</span>
             </div>
           </div>
@@ -440,7 +447,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
   searchInput.addEventListener('input', onSearch);
 
   // --- 3. 挂载轻量 WebGPU + TSL 地形等高线氛围背景 ---
-  gpuBadgeEl.textContent = 'INIT WEBGPU…';
+  gpuBadgeEl.textContent = 'COGITATOR INIT…';
   mountHomeBackdrop(backdropHost)
     .then((handle) => {
       if (disposed) {
@@ -448,7 +455,9 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
         return;
       }
       backdrop = handle;
-      gpuBadgeEl.textContent = handle.isWebGPU ? 'WEBGPU ACTIVE' : 'WEBGL FALLBACK';
+      gpuBadgeEl.textContent = handle.isWebGPU
+        ? 'COGITATOR · WEBGPU ACTIVE'
+        : 'COGITATOR · WEBGL FALLBACK';
       gpuBadgeEl.classList.toggle('fallback', !handle.isWebGPU);
     })
     .catch((err) => {

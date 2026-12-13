@@ -11,10 +11,10 @@ import { mountCullingPage } from '../pages/cullingPage';
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
 export const DEMO_CATEGORY_LABELS: Record<'all' | DemoCategory, string> = {
-  all: '全部实验',
-  compute: 'Compute & 粒子',
-  interactive: '几何与交互',
-  shader: '着色器与材质',
+  all: '全部蓝图',
+  compute: '思算阵列 · Compute',
+  interactive: '机械构造 · 交互',
+  shader: '光影圣典 · Shader',
 };
 
 export interface DemoDefinition {
@@ -61,7 +61,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['WebGPU Compute', 'TSL', '300K~1M Particles', 'Curl Noise', 'Bloom'],
     accent: '#22d3ee',
     previewVariant: 'particles',
-    pageTitle: 'CG Lab · WebGPU + TSL 大规模粒子',
+    pageTitle: 'Hololith Forge · WebGPU 大规模粒子',
     mount: mountParticlesPage,
   },
   {
@@ -76,7 +76,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['TSL PBR', 'N×N×N', 'Quaternion Snap', 'Auto Solver', 'Web Audio'],
     accent: '#f59e0b',
     previewVariant: 'rubik',
-    pageTitle: 'CG Lab · WebGPU + TSL 魔方模拟器',
+    pageTitle: 'Hololith Forge · 高阶魔方模拟器',
     mount: mountRubikPage,
   },
   {
@@ -91,7 +91,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['Atomic Spatial Hash', 'InstancedMesh', '12K~32K Boids', 'TSL Vertex'],
     accent: '#a78bfa',
     previewVariant: 'boids',
-    pageTitle: 'CG Lab · GPU Spatial Hash Boids 3D',
+    pageTitle: 'Hololith Forge · GPU 空间哈希 Boids 3D',
     mount: mountBoidsPage,
   },
   {
@@ -106,7 +106,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['Raymarching', '3D SDF', 'Soft Shadow', 'SDF AO', 'Gyroid'],
     accent: '#f472b6',
     previewVariant: 'raymarching',
-    pageTitle: 'CG Lab · TSL Raymarching & 3D SDF',
+    pageTitle: 'Hololith Forge · TSL Raymarching & 3D SDF',
     mount: mountRaymarchingPage,
   },
   {
@@ -121,7 +121,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['3D SPH Fluid', 'Spatial Hash', 'Double-Density', 'Wave Maker'],
     accent: '#38bdf8',
     previewVariant: 'fluid',
-    pageTitle: 'CG Lab · WebGPU 3D SPH Particle Fluid',
+    pageTitle: 'Hololith Forge · 3D SPH 粒子流体',
     mount: mountFluidPage,
   },
   {
@@ -136,7 +136,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['PBD Cloth', 'Verlet Integration', 'GPU Normals', '3D Collider'],
     accent: '#ec4899',
     previewVariant: 'cloth',
-    pageTitle: 'CG Lab · WebGPU PBD Cloth Simulation',
+    pageTitle: 'Hololith Forge · GPU PBD 布料模拟',
     mount: mountClothPage,
   },
   {
@@ -151,7 +151,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['Procedural PBR', 'Anisotropy', 'Iridescence', '3D Worley', 'IBL'],
     accent: '#10b981',
     previewVariant: 'materials',
-    pageTitle: 'CG Lab · TSL Procedural PBR Material Studio',
+    pageTitle: 'Hololith Forge · TSL PBR 材质球工坊',
     mount: mountMaterialsPage,
   },
   {
@@ -166,7 +166,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     tags: ['Indirect Draw', 'Frustum Culling', 'GPU-Driven', '65K~100K'],
     accent: '#eab308',
     previewVariant: 'culling',
-    pageTitle: 'CG Lab · GPU Frustum Culling & Indirect Draw',
+    pageTitle: 'Hololith Forge · GPU 视锥剔除与 Indirect Draw',
     mount: mountCullingPage,
   },
 ];

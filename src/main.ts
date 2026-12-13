@@ -13,14 +13,14 @@ const demoSwitcher = document.getElementById('demo-switcher-select') as HTMLSele
 
 if (demoSwitcher) {
   demoSwitcher.innerHTML = DEMO_REGISTRY.map(
-    (demo) => `<option value="${demo.path}">${demo.number} · ${demo.title}</option>`,
+    (demo) => `<option value="${demo.path}">STC-${demo.number} · ${demo.title}</option>`,
   ).join('');
 }
 
 const routes: RouteEntry[] = [
   {
     path: '/',
-    title: 'CG Lab · WebGPU + TSL Playground',
+    title: 'Hololith Forge · STC-Archives',
     mount: mountHomePage,
   },
   ...DEMO_REGISTRY.map((demo) => ({

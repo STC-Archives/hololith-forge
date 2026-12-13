@@ -1,7 +1,13 @@
 {
-  "name": "computer-graphics-webgpu-tsl",
+  "name": "hololith-forge",
   "private": true,
   "version": "0.1.0",
+  "description": "Hololith Forge — STC-Archives WebGPU & TSL real-time computer graphics cogitator lab.",
+  "homepage": "https://github.com/STC-Archives/hololith-forge",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/STC-Archives/hololith-forge.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
