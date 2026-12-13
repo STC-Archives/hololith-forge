@@ -180,9 +180,9 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     path: '/clouds',
     number: '09',
     title: 'WebGPU 实时体积云与大气散射',
-    subtitle: 'Rayleigh/Mie Sky · 3D FBM Raymarching · Silver Lining',
+    subtitle: '96³ Worley 3D Texture · Nubis Erosion · Rayleigh/Mie Sky',
     description:
-      '纯 TSL 实时体积大气渲染：结合 Rayleigh/Mie 物理天空散射、4 倍频 3D FBM 体积云光线步进、Beer-Lambert 太阳阴影吸收与双瓣 Henyey-Greenstein 银边散射，支持一键切换正午/黄金日落/绯红暮光/暴风积云。',
+      '启动时由 WebGPU Compute 一次性烘焙 96³ 无缝周期 3D Worley 体积纹理，片元用硬件三线性 texture3D 以全 Retina 清晰度执行 68×5 步 Nubis 边缘雕蚀光线步进、Beer-Lambert 阴影吸收与双瓣 HG 银边散射。',
     category: 'shader',
     tags: ['Volumetric Clouds', 'Sky Scattering', 'Beer-Lambert', 'HG Phase'],
     accent: '#fb923c',

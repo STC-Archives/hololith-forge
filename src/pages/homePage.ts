@@ -269,7 +269,7 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
           </g>
           <rect y="112" width="360" height="38" fill="#061224" fill-opacity="0.75" />
         </svg>
-        <span class="preview-stat">30×3 March · HG Sky</span>
+        <span class="preview-stat">96³ Vol · 68×5</span>
       </div>
     `;
   }

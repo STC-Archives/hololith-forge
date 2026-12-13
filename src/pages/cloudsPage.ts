@@ -11,17 +11,18 @@ import type { PageInstance } from '../router/createRouter';
 export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> {
   root.innerHTML = `
     <div class="stage-canvas" id="clouds-canvas-host"></div>
-    <aside class="hud" aria-label="体积云状态面板">
+    <aside class="hud hud-rubik" aria-label="体积云状态面板">
       <div class="hud-header">
         <span class="badge" id="clouds-backend-badge">INIT</span>
-        <h1>Volumetric Clouds · Sky Scattering</h1>
+        <h1>Volumetric Clouds · 3D Texture</h1>
       </div>
-      <div class="hud-metrics">
-        <div><span class="label">March</span><strong>30 × 3</strong></div>
+      <div class="hud-metrics hud-metrics-4">
+        <div><span class="label">3D Volume</span><strong>96³ Worley</strong></div>
+        <div><span class="label">March</span><strong>68 × 5</strong></div>
         <div><span class="label">FPS</span><strong id="clouds-fps">-</strong></div>
         <div><span class="label">Frame</span><strong id="clouds-ms">-</strong></div>
       </div>
-      <p class="hud-hint">纯 TSL Rayleigh/Mie 大气散射 + 4 倍频 3D FBM 体积云光线步进 · 拖动视角环望云海或切换天光预设</p>
+      <p class="hud-hint">启动时由 Compute 烘焙 96³ 无缝 Worley 3D 体积纹理 · 硬件三线性插值 + Nubis 边缘雕蚀，全 Retina 清晰度高帧率步进</p>
     </aside>
 
     <section class="rubik-dock" aria-label="天光时辰预设">
@@ -46,7 +47,7 @@ export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> 
   const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const viewCamera = new THREE.PerspectiveCamera(
-    58,
+    56,
     window.innerWidth / window.innerHeight,
     0.1,
     100,
@@ -57,7 +58,8 @@ export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> 
     antialias: false,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
+  // 借助 3D 体积纹理硬件插值，直接开启完整 Retina 锐度 (dpr <= 2)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -74,6 +76,15 @@ export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> 
   badgeEl.classList.toggle('fallback', !isWebGPU);
 
   const clouds = createVolumetricCloudsMaterial(params);
+
+  // 一次性 Compute Pass 烘焙 96³ 无缝 Worley 3D 体积纹理
+  await renderer.computeAsync(clouds.volume.computeBake);
+  if (disposed) {
+    clouds.dispose();
+    renderer.dispose();
+    return { dispose: () => {} };
+  }
+
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const quadMesh = new THREE.Mesh(quadGeo, clouds.material);
   scene.add(quadMesh);
@@ -83,7 +94,7 @@ export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> 
   controls.dampingFactor = 0.05;
   controls.enablePan = false;
   controls.enableZoom = false;
-  controls.target.set(0.35, 0.95, 0);
+  controls.target.set(0.35, 1.05, 0);
   controls.minPolarAngle = Math.PI * 0.28;
   controls.maxPolarAngle = Math.PI * 0.62;
 
@@ -95,18 +106,51 @@ export async function mountCloudsPage(root: HTMLElement): Promise<PageInstance> 
   skyFolder.add(params, 'sunAzimuth', -180, 180, 1).name('太阳方位角 (°)').listen().onChange(sync);
   skyFolder.add(params, 'silverLining', 0.15, 0.92, 0.02).name('HG 银边散射 g').listen().onChange(sync);
 
-  const cloudFolder = gui.addFolder('体积云层 (Clouds)');
-  cloudFolder.add(params, 'coverage', 0.15, 0.85, 0.01).name('云层覆盖率').listen().onChange(sync);
-  cloudFolder.add(params, 'density', 0.35, 2.5, 0.05).name('云体密度').listen().onChange(sync);
-  cloudFolder.add(params, 'absorption', 0.3, 2.5, 0.05).name('光吸收系数').listen().onChange(sync);
+  const cloudFolder = gui.addFolder('3D 体积云层 (Nubis Clouds)');
+  cloudFolder.add(params, 'coverage', 0.2, 0.85, 0.01).name('云层覆盖率').listen().onChange(sync);
+  cloudFolder.add(params, 'density', 0.4, 2.8, 0.05).name('云体密度').listen().onChange(sync);
+  cloudFolder.add(params, 'detailErosion', 0.05, 0.68, 0.02).name('花椰菜边缘雕蚀').listen().onChange(sync);
+  cloudFolder.add(params, 'absorption', 0.4, 2.8, 0.05).name('光吸收系数').listen().onChange(sync);
   cloudFolder.add(params, 'windSpeed', 0.0, 1.5, 0.02).name('高空风速').listen().onChange(sync);
   cloudFolder.add(controls, 'autoRotate').name('视角缓慢环视');
 
   const presets: Record<string, Partial<CloudsParams>> = {
-    noon: { sunElevation: 48, sunAzimuth: 18, coverage: 0.46, density: 1.05, absorption: 0.9, silverLining: 0.68 },
-    golden: { sunElevation: 14, sunAzimuth: 24, coverage: 0.54, density: 1.25, absorption: 1.15, silverLining: 0.74 },
-    crimson: { sunElevation: 3.5, sunAzimuth: 12, coverage: 0.6, density: 1.45, absorption: 1.35, silverLining: 0.82 },
-    storm: { sunElevation: 18, sunAzimuth: -35, coverage: 0.76, density: 2.05, absorption: 2.1, silverLining: 0.62 },
+    noon: {
+      sunElevation: 46,
+      sunAzimuth: 18,
+      coverage: 0.48,
+      density: 1.35,
+      detailErosion: 0.38,
+      absorption: 1.15,
+      silverLining: 0.72,
+    },
+    golden: {
+      sunElevation: 12,
+      sunAzimuth: 20,
+      coverage: 0.56,
+      density: 1.55,
+      detailErosion: 0.36,
+      absorption: 1.45,
+      silverLining: 0.78,
+    },
+    crimson: {
+      sunElevation: 3.0,
+      sunAzimuth: 10,
+      coverage: 0.62,
+      density: 1.75,
+      detailErosion: 0.34,
+      absorption: 1.7,
+      silverLining: 0.84,
+    },
+    storm: {
+      sunElevation: 16,
+      sunAzimuth: -32,
+      coverage: 0.76,
+      density: 2.3,
+      detailErosion: 0.3,
+      absorption: 2.35,
+      silverLining: 0.65,
+    },
   };
 
   root.querySelectorAll<HTMLButtonElement>('button[data-sky]').forEach((btn) => {

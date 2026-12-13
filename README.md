@@ -21,7 +21,7 @@
 | `STC-06` | `/cloth` | **GPU Position-Based 布料与柔体模拟** | 36×36（1,296 质点）WebGPU Compute Verlet + 36 次 Ping-Pong Jacobi 结构/剪切约束、3D 湍流阵风、金属球刚体碰撞与 GPU 实时平滑法线重建 |
 | `STC-07` | `/materials` | **TSL 程序化 PBR 材质球工坊** | 6 组零贴图纯 TSL 物理材质（拉丝钛、薄膜干涉极光、次表面翠玉、3D Worley 熔岩、2×2 斜纹碳纤维、全息棱镜），支持 6 球对比矩阵与犹他茶壶/扭结环面精览 |
 | `STC-08` | `/culling` | **GPU 视锥剔除与 Indirect Draw** | Compute Shader 对 6.5 万 ~ 10 万晶柱执行 6 平面视锥裁剪并原子写入 `IndirectStorageBufferAttribute`，零 CPU 遍历直接驱动 `drawIndexedIndirect`，支持上帝俯视视锥切片验证 |
-| `STC-09` | `/clouds` | **WebGPU 实时体积云与大气散射** | Rayleigh/Mie 物理天空散射、3 倍频 3D FBM 体积云光线步进（30×3）、Beer-Lambert 阴影吸收与双瓣 Henyey-Greenstein 银边散射，支持多时辰天光预设 |
+| `STC-09` | `/clouds` | **WebGPU 实时体积云与大气散射** | GPU Compute 预烘焙 `96³` 无缝 3D Worley 体积纹理（`Storage3DTexture`）+ 硬件三线性 `texture3D` 全 Retina 68×5 步 Nubis 边缘雕蚀、Beer-Lambert 阴影与双瓣 HG 银边散射 |
 | `STC-10` | `/reaction-diffusion` | **GPU Reaction-Diffusion 反应扩散** | 512×512（26 万格）32 位浮点 Ping-Pong Compute 求解 Gray-Scott 偏微分方程，支持交互化学画笔、珊瑚/迷宫/细胞分裂预设与高度场 3D 浮雕法线着色 |
 | `STC-11` | `/pathtracer` | **WebGPU Compute 渐进式路径追踪器** | Cornell Box 蒙特卡洛全局光照（红/青色彩溢色、顶灯面光源软阴影、黄金镜面反射、Snell 折射+Schlick 菲涅尔玻璃球），每帧双采样无偏累积降噪 |
 
