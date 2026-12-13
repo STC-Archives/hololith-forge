@@ -10,8 +10,15 @@
 
 | 路由 | 实验模块 | 核心图形学特性 |
 | --- | --- | --- |
-| `/` | **大规模 GPU 粒子实验室** | `instancedArray` Storage Buffer、WebGPU Compute Shader（3D 无散度 Curl Noise / 螺旋星系 / 环形磁流）、单次 Draw Call 实例化渲染、`RenderPipeline` + Bloom |
+| `/` | **个性化实验室主页 (Home Playground)** | 轻量 WebGPU + TSL 地形等高线动态背景、数据驱动 Demo 卡片画廊、分类筛选与关键词搜索、后续实验 Roadmap |
+| `/particles` | **大规模 GPU 粒子实验室** | `instancedArray` Storage Buffer、WebGPU Compute Shader（3D 无散度 Curl Noise / 螺旋星系 / 环形磁流）、单次 Draw Call 实例化渲染、`RenderPipeline` + Bloom |
 | `/rubik` | **N×N×N 高阶魔方模拟器（2~8阶）** | TSL 程序化 PBR 清漆与微纹理材质、外壳剔除几何实例化、`RoomEnvironment` IBL 环境光照、精准 90° 四元数正交吸附、任意层 3D 拖拽投影、自适应步数 WCA 打乱、任意阶代数化简逐步自动还原、Web Audio 程序化音效 |
+
+## 如何快速新增一个 Demo
+
+项目采用数据驱动注册架构，后续每新增一个图形学实验只需两步：
+1. 在 `src/pages/` 新增挂载函数（返回 `{ dispose() }` 以在离开路由时释放 WebGPU 显存与事件）；
+2. 在 `src/demos/registry.ts` 的 `DEMO_REGISTRY` 追加一条配置，主页卡片、分类筛选、路由与实验内顶部快速切换器均会自动生效。
 
 ## 快速开始
 

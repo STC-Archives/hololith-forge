@@ -1,0 +1,317 @@
+import {
+  DEMO_CATEGORY_LABELS,
+  DEMO_REGISTRY,
+  UPCOMING_IDEAS,
+  type DemoCategory,
+  type DemoDefinition,
+} from '../demos/registry';
+import type { PageInstance } from '../router/createRouter';
+import { mountHomeBackdrop, type HomeBackdropHandle } from './homeBackdrop';
+
+function renderPreviewArtwork(demo: DemoDefinition): string {
+  if (demo.previewVariant === 'particles') {
+    return `
+      <div class="card-preview preview-particles" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="p-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.55" />
+              <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#04060d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="180" cy="76" rx="135" ry="64" fill="url(#p-glow)" />
+          <path d="M24 108 C 86 24, 152 134, 212 52 S 300 32, 338 88" stroke="#5eead4" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="2 5" />
+          <path d="M36 52 C 110 124, 178 18, 250 96 S 314 114, 342 48" stroke="#38bdf8" stroke-opacity="0.48" stroke-width="1.2" stroke-dasharray="1 4" />
+          <path d="M62 126 C 122 52, 218 118, 294 34" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2 6" />
+          <g fill="#a5f3fc">
+            <circle cx="96" cy="64" r="2.2" opacity="0.9" />
+            <circle cx="142" cy="88" r="1.8" opacity="0.85" />
+            <circle cx="186" cy="54" r="2.6" opacity="0.95" />
+            <circle cx="222" cy="78" r="2.0" opacity="0.8" />
+            <circle cx="264" cy="48" r="2.3" opacity="0.9" />
+            <circle cx="122" cy="42" r="1.4" opacity="0.65" />
+            <circle cx="246" cy="102" r="1.6" opacity="0.7" />
+          </g>
+        </svg>
+        <span class="preview-stat">300K ~ 1M · 120 FPS</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'rubik') {
+    return `
+      <div class="card-preview preview-rubik" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="r-glow" cx="50%" cy="52%" r="48%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28" />
+              <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#04060d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="180" cy="80" rx="125" ry="62" fill="url(#r-glow)" />
+          <g transform="translate(180 76)">
+            <!-- Top face (white/sky) -->
+            <polygon points="0,-48 44,-24 0,0 -44,-24" fill="#0f172a" stroke="#64748b" stroke-width="1.2" />
+            <polygon points="0,-44 13,-37 0,-30 -13,-37" fill="#f8fafc" />
+            <polygon points="15,-36 28,-29 15,-22 2,-29" fill="#f8fafc" />
+            <polygon points="-15,-36 -2,-29 -15,-22 -28,-29" fill="#facc15" />
+            <polygon points="0,-28 13,-21 0,-14 -13,-21" fill="#f8fafc" />
+            <polygon points="29,-28 41,-22 29,-16 17,-22" fill="#38bdf8" />
+            <polygon points="-29,-28 -17,-22 -29,-16 -41,-22" fill="#f8fafc" />
+            <polygon points="15,-20 28,-13 15,-6 2,-13" fill="#f8fafc" />
+            <polygon points="-15,-20 -2,-13 -15,-6 -28,-13" fill="#22c55e" />
+            <polygon points="0,-12 13,-5 0,2 -13,-5" fill="#f8fafc" />
+            <!-- Left face (green/blue) -->
+            <polygon points="-44,-24 0,0 0,48 -44,24" fill="#0f172a" stroke="#475569" stroke-width="1.2" />
+            <polygon points="-40,-19 -28,-12 -28,0 -40,-7" fill="#22c55e" />
+            <polygon points="-25,-11 -13,-4 -13,8 -25,1" fill="#22c55e" />
+            <polygon points="-11,-3 -2,2 -2,14 -11,9" fill="#3b82f6" />
+            <polygon points="-40,-4 -28,3 -28,15 -40,8" fill="#22c55e" />
+            <polygon points="-25,4 -13,11 -13,23 -25,16" fill="#22c55e" />
+            <polygon points="-11,12 -2,17 -2,29 -11,24" fill="#22c55e" />
+            <polygon points="-40,11 -28,18 -28,28 -40,21" fill="#f97316" />
+            <polygon points="-25,19 -13,26 -13,36 -25,29" fill="#22c55e" />
+            <polygon points="-11,27 -2,32 -2,43 -11,38" fill="#22c55e" />
+            <!-- Right face (red/amber) -->
+            <polygon points="0,0 44,-24 44,24 0,48" fill="#0f172a" stroke="#475569" stroke-width="1.2" />
+            <polygon points="3,2 13,-3 13,9 3,14" fill="#ef4444" />
+            <polygon points="15,-4 26,-10 26,2 15,8" fill="#ef4444" />
+            <polygon points="28,-11 40,-18 40,-6 28,1" fill="#facc15" />
+            <polygon points="3,17 13,12 13,24 3,29" fill="#ef4444" />
+            <polygon points="15,11 26,5 26,17 15,23" fill="#ef4444" />
+            <polygon points="28,4 40,-3 40,9 28,16" fill="#ef4444" />
+            <polygon points="3,32 13,27 13,38 3,43" fill="#ef4444" />
+            <polygon points="15,26 26,20 26,31 15,37" fill="#f97316" />
+            <polygon points="28,19 40,12 40,23 28,30" fill="#ef4444" />
+          </g>
+        </svg>
+        <span class="preview-stat">2×2 ~ 8×8 · Auto Solve</span>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card-preview preview-generic" aria-hidden="true">
+      <span class="preview-stat">WebGPU · TSL</span>
+    </div>
+  `;
+}
+
+export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
+  root.innerHTML = `
+    <div class="home-shell">
+      <div class="home-backdrop" id="home-backdrop"></div>
+
+      <div class="home-container">
+        <header class="home-hero">
+          <div class="hero-meta-row">
+            <span class="badge" id="home-gpu-badge">WEGBPU READY</span>
+            <span class="hero-stack-tag">Three.js 0.187 · TSL · Vite 8 · TS 7</span>
+          </div>
+          <h1 class="hero-title">
+            Computer Graphics <span class="title-gradient">Playground</span>
+          </h1>
+          <p class="hero-subtitle">
+            我的个人实时计算机图形学实验室 —— 基于最新 WebGPU 与 Three.js Shading Language (TSL)，持续沉淀 GPU 计算着色器、程序化材质、物理模拟与三维交互实验。
+          </p>
+
+          <div class="hero-stats">
+            <div class="stat-box">
+              <span class="stat-num" id="home-demo-total">${DEMO_REGISTRY.length}</span>
+              <span class="stat-label">在线实验 Demos</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num">WebGPU</span>
+              <span class="stat-label">原生计算与渲染管线</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-num">TSL</span>
+              <span class="stat-label">节点式着色语言</span>
+            </div>
+          </div>
+        </header>
+
+        <section class="home-toolbar" aria-label="实验筛选与搜索">
+          <div class="filter-pills" id="home-filter-pills" role="tablist"></div>
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="home-search-input"
+              type="search"
+              placeholder="搜索实验名称、技术标签（如 Curl、PBR、魔方）…"
+              autocomplete="off"
+            />
+          </label>
+        </section>
+
+        <section class="demo-grid" id="home-demo-grid" aria-label="图形学实验列表"></section>
+
+        <section class="home-roadmap" aria-label="后续实验与扩展指引">
+          <div class="section-head">
+            <h2>后续实验规划 · Roadmap</h2>
+            <span class="section-hint">新增 Demo 只需在 <code>src/demos/registry.ts</code> 注册一条配置即可自动接入</span>
+          </div>
+          <div class="roadmap-grid">
+            ${UPCOMING_IDEAS.map(
+              (idea) => `
+              <article class="roadmap-card">
+                <span class="roadmap-cat">${DEMO_CATEGORY_LABELS[idea.category]}</span>
+                <h3>${idea.title}</h3>
+                <p>${idea.note}</p>
+              </article>
+            `,
+            ).join('')}
+          </div>
+        </section>
+
+        <footer class="home-footer">
+          <span>CG Lab · Built with Three.js WebGPU &amp; TSL</span>
+          <span>每个实验独立路由与显存生命周期管理</span>
+        </footer>
+      </div>
+    </div>
+  `;
+
+  const backdropHost = root.querySelector<HTMLElement>('#home-backdrop')!;
+  const gpuBadgeEl = root.querySelector<HTMLElement>('#home-gpu-badge')!;
+  const filterPillsEl = root.querySelector<HTMLElement>('#home-filter-pills')!;
+  const searchInput = root.querySelector<HTMLInputElement>('#home-search-input')!;
+  const gridEl = root.querySelector<HTMLElement>('#home-demo-grid')!;
+
+  let activeCategory: 'all' | DemoCategory = 'all';
+  let query = '';
+  let backdrop: HomeBackdropHandle | null = null;
+  let disposed = false;
+
+  // --- 1. 渲染分类筛选胶囊 ---
+  const categories: Array<'all' | DemoCategory> = ['all', 'compute', 'interactive', 'shader'];
+
+  const renderFilterPills = () => {
+    filterPillsEl.replaceChildren();
+    categories.forEach((cat) => {
+      const count =
+        cat === 'all'
+          ? DEMO_REGISTRY.length
+          : DEMO_REGISTRY.filter((d) => d.category === cat).length;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-pill${activeCategory === cat ? ' active' : ''}`;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(activeCategory === cat));
+      btn.innerHTML = `<span>${DEMO_CATEGORY_LABELS[cat]}</span><span class="pill-count">${count}</span>`;
+      btn.addEventListener('click', () => {
+        activeCategory = cat;
+        renderFilterPills();
+        renderCards();
+      });
+      filterPillsEl.appendChild(btn);
+    });
+  };
+
+  // --- 2. 渲染 Demo 卡片网格（含鼠标追光效果） ---
+  const renderCards = () => {
+    const q = query.trim().toLowerCase();
+    const filtered = DEMO_REGISTRY.filter((demo) => {
+      if (activeCategory !== 'all' && demo.category !== activeCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        demo.title,
+        demo.subtitle,
+        demo.description,
+        DEMO_CATEGORY_LABELS[demo.category],
+        ...demo.tags,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      gridEl.innerHTML = `
+        <div class="empty-state">
+          <p>暂无匹配的实验项目，试试切换分类或清空搜索词。</p>
+        </div>
+      `;
+      return;
+    }
+
+    gridEl.innerHTML = filtered
+      .map(
+        (demo) => `
+        <a
+          href="${demo.path}"
+          data-route="${demo.path}"
+          class="demo-card"
+          style="--card-accent: ${demo.accent}"
+        >
+          ${renderPreviewArtwork(demo)}
+          <div class="card-body">
+            <div class="card-top-meta">
+              <span class="card-number">DEMO ${demo.number}</span>
+              <span class="card-cat">${DEMO_CATEGORY_LABELS[demo.category]}</span>
+            </div>
+            <h2 class="card-title">${demo.title}</h2>
+            <p class="card-subtitle">${demo.subtitle}</p>
+            <p class="card-desc">${demo.description}</p>
+            <div class="card-tags">
+              ${demo.tags.map((tag) => `<span class="tag-chip">${tag}</span>`).join('')}
+            </div>
+            <div class="card-cta">
+              <span>进入实验</span>
+              <span class="cta-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+        </a>
+      `,
+      )
+      .join('');
+
+    gridEl.querySelectorAll<HTMLElement>('.demo-card').forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+    });
+  };
+
+  renderFilterPills();
+  renderCards();
+
+  const onSearch = () => {
+    query = searchInput.value;
+    renderCards();
+  };
+  searchInput.addEventListener('input', onSearch);
+
+  // --- 3. 挂载轻量 WebGPU + TSL 地形等高线氛围背景 ---
+  gpuBadgeEl.textContent = 'INIT WEBGPU…';
+  mountHomeBackdrop(backdropHost)
+    .then((handle) => {
+      if (disposed) {
+        handle.dispose();
+        return;
+      }
+      backdrop = handle;
+      gpuBadgeEl.textContent = handle.isWebGPU ? 'WEBGPU ACTIVE' : 'WEBGL FALLBACK';
+      gpuBadgeEl.classList.toggle('fallback', !handle.isWebGPU);
+    })
+    .catch((err) => {
+      console.warn('Home backdrop initialization skipped:', err);
+      gpuBadgeEl.textContent = 'READY';
+    });
+
+  return {
+    dispose: () => {
+      disposed = true;
+      searchInput.removeEventListener('input', onSearch);
+      backdrop?.dispose();
+      backdrop = null;
+    },
+  };
+}

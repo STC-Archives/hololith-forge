@@ -3,18 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CG Lab · WebGPU + TSL</title>
+    <title>CG Lab · WebGPU + TSL Playground</title>
   </head>
   <body>
-    <nav id="top-nav" aria-label="页面导航">
-      <a href="/" class="nav-pill" data-route="/">
-        <span class="nav-dot"></span>
-        <span>Particles · 大规模粒子</span>
+    <nav id="demo-nav" class="demo-nav" aria-label="实验导航" hidden>
+      <a href="/" class="demo-nav-home" data-route="/">
+        <span aria-hidden="true">←</span>
+        <span>返回主页</span>
       </a>
-      <a href="/rubik" class="nav-pill" data-route="/rubik">
-        <span class="nav-dot"></span>
-        <span>Rubik's Cube · 魔方模拟器</span>
-      </a>
+      <span class="demo-nav-divider" aria-hidden="true"></span>
+      <label class="demo-switcher" aria-label="快速切换实验">
+        <span class="switcher-dot" aria-hidden="true"></span>
+        <select id="demo-switcher-select"></select>
+      </label>
     </nav>
     <main id="page-root"></main>
     <script type="module" src="/src/main.ts"></script>

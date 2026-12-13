@@ -1,46 +1,46 @@
-export type RoutePath = '/' | '/rubik';
-
 export interface PageInstance {
   dispose: () => void;
 }
 
 export type PageMountFn = (root: HTMLElement) => Promise<PageInstance> | PageInstance;
 
-export interface RouterOptions {
-  root: HTMLElement;
-  routes: Record<RoutePath, { title: string; mount: PageMountFn }>;
-  defaultRoute: RoutePath;
+export interface RouteEntry {
+  path: string;
+  title: string;
+  mount: PageMountFn;
 }
 
-function normalizePath(pathname: string): RoutePath {
-  const clean = pathname.replace(/\/+$/, '') || '/';
-  if (clean === '/rubik' || clean === '/cube') {
-    return '/rubik';
-  }
-  return '/';
+export interface RouterOptions {
+  root: HTMLElement;
+  routes: RouteEntry[];
+  defaultPath: string;
+  onRouteChange?: (path: string) => void;
+}
+
+function normalizePath(pathname: string): string {
+  const clean = pathname.replace(/\/+$/, '');
+  return clean === '' ? '/' : clean;
 }
 
 export function createRouter(options: RouterOptions) {
-  const { root, routes, defaultRoute } = options;
+  const { root, routes, defaultPath, onRouteChange } = options;
+  const routeMap = new Map<string, RouteEntry>(
+    routes.map((entry) => [normalizePath(entry.path), entry]),
+  );
+
   let activePage: PageInstance | null = null;
-  let activePath: RoutePath | null = null;
+  let activePath: string | null = null;
   let navigationToken = 0;
 
-  const updateNavLinks = (path: RoutePath) => {
-    document.querySelectorAll<HTMLAnchorElement>('[data-route]').forEach((el) => {
-      const isCurrent = el.dataset.route === path;
-      el.classList.toggle('active', isCurrent);
-      if (isCurrent) {
-        el.setAttribute('aria-current', 'page');
-      } else {
-        el.removeAttribute('aria-current');
-      }
-    });
+  const resolveRoute = (rawPath: string): RouteEntry => {
+    const normalized = normalizePath(rawPath);
+    return routeMap.get(normalized) ?? routeMap.get(defaultPath) ?? routes[0];
   };
 
   const renderRoute = async (rawPath: string) => {
-    const path = normalizePath(rawPath) in routes ? normalizePath(rawPath) : defaultRoute;
-    if (path === activePath && activePage) {
+    const entry = resolveRoute(rawPath);
+    const nextPath = normalizePath(entry.path);
+    if (nextPath === activePath && activePage) {
       return;
     }
 
@@ -52,29 +52,28 @@ export function createRouter(options: RouterOptions) {
     }
 
     root.replaceChildren();
-    activePath = path;
-    updateNavLinks(path);
-
-    const routeDef = routes[path];
-    document.title = routeDef.title;
+    activePath = nextPath;
+    document.title = entry.title;
+    onRouteChange?.(nextPath);
 
     try {
-      const instance = await routeDef.mount(root);
+      const instance = await entry.mount(root);
       if (token !== navigationToken) {
         instance.dispose();
         return;
       }
       activePage = instance;
     } catch (err) {
-      console.error(`Failed to mount route "${path}":`, err);
+      console.error(`Failed to mount route "${nextPath}":`, err);
     }
   };
 
-  const navigate = (path: RoutePath) => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
+  const navigate = (path: string) => {
+    const normalized = normalizePath(path);
+    if (window.location.pathname !== normalized) {
+      window.history.pushState({}, '', normalized);
     }
-    void renderRoute(path);
+    void renderRoute(normalized);
   };
 
   document.addEventListener('click', (event) => {
@@ -85,8 +84,7 @@ export function createRouter(options: RouterOptions) {
       return;
     }
     event.preventDefault();
-    const nextPath = normalizePath(anchor.dataset.route ?? '/');
-    navigate(nextPath);
+    navigate(anchor.dataset.route ?? '/');
   });
 
   window.addEventListener('popstate', () => {
@@ -96,5 +94,6 @@ export function createRouter(options: RouterOptions) {
   return {
     start: () => renderRoute(window.location.pathname),
     navigate,
+    getCurrentPath: () => activePath ?? normalizePath(window.location.pathname),
   };
 }
