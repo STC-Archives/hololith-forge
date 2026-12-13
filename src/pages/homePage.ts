@@ -92,6 +92,88 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'boids') {
+    return `
+      <div class="card-preview preview-boids" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="b-glow" cx="52%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.38" />
+              <stop offset="60%" stop-color="#06b6d4" stop-opacity="0.16" />
+              <stop offset="100%" stop-color="#04060d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="184" cy="76" rx="135" ry="62" fill="url(#b-glow)" />
+          <path d="M28 112 Q 130 22, 232 68 T 340 42" stroke="#818cf8" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 6" />
+          <g fill="#c4b5fd">
+            <polygon points="108,74 92,68 96,74 92,80" fill="#38bdf8" />
+            <polygon points="148,58 130,52 135,58 130,64" fill="#5eead4" />
+            <polygon points="186,66 166,58 172,66 166,74" fill="#fde68a" />
+            <polygon points="218,54 200,48 205,54 200,60" fill="#a78bfa" />
+            <polygon points="256,64 238,58 243,64 238,70" fill="#38bdf8" />
+            <polygon points="170,92 154,87 158,92 154,97" fill="#5eead4" opacity="0.85" />
+            <polygon points="236,88 220,83 224,88 220,93" fill="#c4b5fd" opacity="0.8" />
+            <polygon points="292,50 276,45 280,50 276,55" fill="#fde68a" opacity="0.9" />
+          </g>
+        </svg>
+        <span class="preview-stat">12K~32K · O(N) Grid</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'raymarching') {
+    return `
+      <div class="card-preview preview-raymarch" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="rm-orb" cx="38%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95" />
+              <stop offset="35%" stop-color="#f472b6" stop-opacity="0.85" />
+              <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.9" />
+            </radialGradient>
+            <radialGradient id="rm-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f472b6" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#04060d" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="180" cy="76" rx="125" ry="62" fill="url(#rm-halo)" />
+          <ellipse cx="180" cy="122" rx="92" ry="14" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="1" />
+          <circle cx="158" cy="76" r="32" fill="url(#rm-orb)" />
+          <circle cx="204" cy="72" r="24" fill="url(#rm-orb)" opacity="0.92" />
+          <ellipse cx="180" cy="74" rx="54" ry="18" stroke="#fde68a" stroke-opacity="0.6" stroke-width="2" transform="rotate(-18 180 74)" />
+        </svg>
+        <span class="preview-stat">Zero Mesh · 96 Steps</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'fluid') {
+    return `
+      <div class="card-preview preview-fluid" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="fl-wave" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284c7" stop-opacity="0.8" />
+              <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.85" />
+            </linearGradient>
+          </defs>
+          <rect x="64" y="26" width="232" height="100" rx="8" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2" />
+          <path d="M65 86 C 110 42, 165 112, 224 62 C 254 38, 276 58, 295 72 L 295 125 L 65 125 Z" fill="url(#fl-wave)" opacity="0.72" />
+          <g fill="#e0f2fe">
+            <circle cx="118" cy="56" r="3.2" opacity="0.9" />
+            <circle cx="142" cy="64" r="2.2" opacity="0.75" />
+            <circle cx="218" cy="52" r="3.6" opacity="0.95" />
+            <circle cx="242" cy="46" r="2.6" opacity="0.85" />
+            <circle cx="264" cy="58" r="2.0" opacity="0.8" />
+          </g>
+        </svg>
+        <span class="preview-stat">12K~24K · 3D SPH</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

@@ -13,6 +13,9 @@
 | `/` | **个性化实验室主页 (Home Playground)** | 轻量 WebGPU + TSL 地形等高线动态背景、数据驱动 Demo 卡片画廊、分类筛选与关键词搜索、后续实验 Roadmap |
 | `/particles` | **大规模 GPU 粒子实验室** | `instancedArray` Storage Buffer、WebGPU Compute Shader（3D 无散度 Curl Noise / 螺旋星系 / 环形磁流）、单次 Draw Call 实例化渲染、`RenderPipeline` + Bloom |
 | `/rubik` | **N×N×N 高阶魔方模拟器（2~8阶）** | TSL 程序化 PBR 清漆与微纹理材质、外壳剔除几何实例化、`RoomEnvironment` IBL 环境光照、精准 90° 四元数正交吸附、任意层 3D 拖拽投影、自适应步数 WCA 打乱、任意阶代数化简逐步自动还原、Web Audio 程序化音效 |
+| `/boids` | **GPU 空间哈希 Boids 3D 群集** | WebGPU `atomicAdd` / `atomicLoad` 构建 O(N) 3D 空间哈希网格、27 邻域 Reynolds 三大法则、`InstancedMesh` 顶点速度正交朝向与翼尖扑动动画、3D 捕食者/食饵交互 |
+| `/raymarching` | **TSL Raymarching & 3D SDF** | 零三角网格纯 TSL 全屏光线步进、液态平滑融球 / Gyroid 极小曲面 / CSG 布尔雕刻、四面体法线、半影软阴影、5 采样 SDF AO 与薄膜干涉 |
+| `/fluid` | **WebGPU Compute 3D SPH 粒子流体** | Clavet 双密度 3D SPH 不可压缩流体、空间哈希邻域搜索、每帧双子步积分、溃坝初始化、造浪动壁、指针涡流搅拌与片元伪 3D 球面法线水滴着色 |
 
 ## 如何快速新增一个 Demo
 
