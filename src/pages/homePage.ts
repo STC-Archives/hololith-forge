@@ -242,6 +242,76 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'clouds') {
+    return `
+      <div class="card-preview preview-clouds" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sky-bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0c3b82" stop-opacity="0.85" />
+              <stop offset="68%" stop-color="#fb923c" stop-opacity="0.6" />
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+            </linearGradient>
+            <radialGradient id="sun-orb" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff7ed" />
+              <stop offset="45%" stop-color="#fb923c" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#fb923c" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#sky-bg)" />
+          <circle cx="242" cy="76" r="46" fill="url(#sun-orb)" />
+          <circle cx="242" cy="76" r="10" fill="#fffbeb" />
+          <g fill="#f8fafc" fill-opacity="0.82">
+            <ellipse cx="122" cy="64" rx="46" ry="18" />
+            <ellipse cx="152" cy="56" rx="34" ry="20" />
+            <ellipse cx="98" cy="68" rx="32" ry="14" />
+            <ellipse cx="268" cy="54" rx="42" ry="15" fill="#fde68a" fill-opacity="0.7" />
+          </g>
+          <rect y="112" width="360" height="38" fill="#061224" fill-opacity="0.75" />
+        </svg>
+        <span class="preview-stat">30×3 March · HG Sky</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'reaction') {
+    return `
+      <div class="card-preview preview-reaction" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" opacity="0.82">
+            <path d="M84 42 C 110 28, 128 66, 152 48 C 176 30, 198 64, 224 46 C 248 30, 266 56, 282 44" />
+            <path d="M74 78 C 102 62, 118 98, 148 82 C 178 64, 194 102, 226 84 C 254 68, 272 96, 292 80" stroke="#5eead4" />
+            <path d="M90 112 C 118 96, 142 126, 174 110 C 204 94, 228 124, 264 108" stroke="#0ea5e9" />
+          </g>
+          <g fill="#5eead4" opacity="0.9">
+            <circle cx="134" cy="64" r="4" />
+            <circle cx="204" cy="64" r="4.5" />
+            <circle cx="174" cy="92" r="3.5" />
+          </g>
+        </svg>
+        <span class="preview-stat">512² PDE · Brush</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'pathtracer') {
+    return `
+      <div class="card-preview preview-pathtracer" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="86,18 124,38 124,116 86,134" fill="#b91c1c" opacity="0.72" />
+          <polygon points="274,18 236,38 236,116 274,134" fill="#0f766e" opacity="0.72" />
+          <rect x="124" y="38" width="112" height="78" fill="#1e293b" />
+          <polygon points="86,134 124,116 236,116 274,134" fill="#334155" />
+          <rect x="156" y="22" width="48" height="8" rx="2" fill="#fef3c7" />
+          <circle cx="152" cy="96" r="22" fill="#f59e0b" />
+          <circle cx="206" cy="100" r="18" fill="#e0f2fe" fill-opacity="0.55" stroke="#7dd3fc" stroke-width="1.5" />
+          <circle cx="144" cy="56" r="6" fill="#38bdf8" />
+        </svg>
+        <span class="preview-stat">Monte Carlo · GI</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

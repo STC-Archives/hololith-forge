@@ -7,6 +7,9 @@ import { mountFluidPage } from '../pages/fluidPage';
 import { mountClothPage } from '../pages/clothPage';
 import { mountMaterialsPage } from '../pages/materialsPage';
 import { mountCullingPage } from '../pages/cullingPage';
+import { mountCloudsPage } from '../pages/cloudsPage';
+import { mountReactionDiffusionPage } from '../pages/reactionDiffusionPage';
+import { mountPathTracerPage } from '../pages/pathtracerPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -36,13 +39,16 @@ export interface DemoDefinition {
     | 'cloth'
     | 'materials'
     | 'culling'
+    | 'clouds'
+    | 'reaction'
+    | 'pathtracer'
     | 'generic';
   pageTitle: string;
   mount: PageMountFn;
 }
 
 /**
- * 中央 Demo 注册表：
+ * 中央 STC 蓝图注册表：
  * 后续新增任意图形学实验，只需：
  * 1. 在 src/pages/ 下实现一个返回 { dispose() } 的 mount 函数；
  * 2. 在此数组追加一条 DemoDefinition；
@@ -169,6 +175,51 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · GPU 视锥剔除与 Indirect Draw',
     mount: mountCullingPage,
   },
+  {
+    id: 'clouds',
+    path: '/clouds',
+    number: '09',
+    title: 'WebGPU 实时体积云与大气散射',
+    subtitle: 'Rayleigh/Mie Sky · 3D FBM Raymarching · Silver Lining',
+    description:
+      '纯 TSL 实时体积大气渲染：结合 Rayleigh/Mie 物理天空散射、4 倍频 3D FBM 体积云光线步进、Beer-Lambert 太阳阴影吸收与双瓣 Henyey-Greenstein 银边散射，支持一键切换正午/黄金日落/绯红暮光/暴风积云。',
+    category: 'shader',
+    tags: ['Volumetric Clouds', 'Sky Scattering', 'Beer-Lambert', 'HG Phase'],
+    accent: '#fb923c',
+    previewVariant: 'clouds',
+    pageTitle: 'Hololith Forge · 实时体积云与大气散射',
+    mount: mountCloudsPage,
+  },
+  {
+    id: 'reaction-diffusion',
+    path: '/reaction-diffusion',
+    number: '10',
+    title: 'GPU Reaction-Diffusion 反应扩散',
+    subtitle: 'Gray-Scott PDE · 512×512 Ping-Pong · 3D Relief',
+    description:
+      '在 512×512（26 万格）32 位浮点 Ping-Pong 缓冲上用 WebGPU Compute 实时求解 Gray-Scott 偏微分方程，鼠标画笔即时播种，支持珊瑚/迷宫/细胞分裂/指纹/混沌预设与高度场浮雕法线着色。',
+    category: 'compute',
+    tags: ['Gray-Scott PDE', 'Ping-Pong Compute', '512×512', 'Interactive Brush'],
+    accent: '#14b8a6',
+    previewVariant: 'reaction',
+    pageTitle: 'Hololith Forge · Gray-Scott 反应扩散',
+    mount: mountReactionDiffusionPage,
+  },
+  {
+    id: 'pathtracer',
+    path: '/pathtracer',
+    number: '11',
+    title: 'WebGPU Compute 渐进式路径追踪器',
+    subtitle: 'Monte Carlo GI · Cornell Box · Refraction & Mirror',
+    description:
+      '将离线渲染级蒙特卡洛路径追踪搬入 WebGPU Compute Shader：实时模拟红/青墙面色彩溢色、顶灯面光源软阴影、黄金镜面反射与 Snell 折射+Schlick 菲涅尔玻璃球，静止后逐帧无偏累积降噪收敛。',
+    category: 'shader',
+    tags: ['Path Tracing', 'Monte Carlo GI', 'Cornell Box', 'Dielectric Glass'],
+    accent: '#f43f5e',
+    previewVariant: 'pathtracer',
+    pageTitle: 'Hololith Forge · Compute 路径追踪器',
+    mount: mountPathTracerPage,
+  },
 ];
 
 export interface UpcomingIdea {
@@ -179,18 +230,18 @@ export interface UpcomingIdea {
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
   {
-    title: 'WebGPU 实时体积云与大气散射',
-    category: 'shader',
-    note: 'Rayleigh/Mie 物理天空散射 + 3D Perlin-Worley 体积云光线步进与银边光照',
-  },
-  {
-    title: 'GPU Reaction-Diffusion 反应扩散图案',
+    title: 'WebGPU FFT 实时海浪频谱海洋',
     category: 'compute',
-    note: 'Gray-Scott 偏微分方程在 GPU StorageTexture 上实时演化珊瑚/斑马纹生物形态',
+    note: 'Tessendorf Phillips 频谱 + GPU 蝶形 IFFT 生成真实深海涌浪、白沫与折射焦散',
   },
   {
-    title: 'Compute Shader 路径追踪入门 (Path Tracer)',
+    title: 'GPU 实时 L-System / 过程化星球地形',
+    category: 'interactive',
+    note: '基于球面分形噪声与四叉树/CDLOD 的可缩放行星表面与大气环渲染',
+  },
+  {
+    title: 'WebGPU 实时屏幕空间焦散与水墨后处理',
     category: 'shader',
-    note: '在 WebGPU Compute 中实现 BVH / 球体 Cornell Box 蒙特卡洛渐进式全局光照',
+    note: '探索 TSL RenderPipeline MRT 多渲染目标、Kuwahara 油画滤镜与描边风格化渲染',
   },
 ];
