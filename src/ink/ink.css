@@ -25,6 +25,7 @@ body:has(.ink-view[data-theme="moonlit"]) {
   color: var(--ink-ui);
   color-scheme: light;
   font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+  transition: color 520ms ease;
 }
 .ink-view button {
   font: inherit;
@@ -54,6 +55,7 @@ body:has(.ink-view) .demo-nav { display: none; }
   box-shadow: 0 3px 18px #192d2d10, inset 0 0 0 1px #ffffff21;
   border: 1px solid var(--ink-line);
   border-radius: 24px;
+  transition: color 520ms ease, background-color 520ms ease, border-color 520ms ease;
 }
 
 .ink-inscription, .ink-tools {

@@ -4,7 +4,7 @@ import {
   normalize, positionLocal, positionWorld, reflector, screenUV, sin, smoothstep, texture,
   uniform, vec2, vec3,
 } from 'three/tsl';
-import { INK_PALETTES, type InkParams } from './types';
+import { INK_PALETTES, type InkParams, type InkThemeKey } from './types';
 
 export function createInkMaterials(params: InkParams, paper: THREE.Texture) {
   const palette = INK_PALETTES[params.theme];
@@ -106,6 +106,7 @@ export function createInkMaterials(params: InkParams, paper: THREE.Texture) {
   // Planar reflection renders the actual scene from a mirrored camera. Only
   // the sample coordinates are perturbed, keeping the shoreline watertight.
   const mirror = reflector({ resolutionScale: 0.5, bounces: false });
+  mirror.reflector.updateBeforeType = THREE.NodeUpdateType.RENDER;
   const waterMat = new THREE.MeshBasicNodeMaterial();
   {
     const waves = grain.sample(p.xz.mul(vec2(0.053, 0.33)).add(vec2(wind.mul(0.017), wind.mul(-0.048))));
@@ -136,8 +137,8 @@ export function createInkMaterials(params: InkParams, paper: THREE.Texture) {
     waterMat.colorNode = wet.mul(exp(radius.mul(-1.52)).mul(0.83).oneMinus());
   }
 
-  function syncParams(next: InkParams) {
-    const pal = INK_PALETTES[next.theme];
+  function applyTheme(theme: InkThemeKey) {
+    const pal = INK_PALETTES[theme];
     sky.value.set(pal.paperSky);
     horizon.value.set(pal.horizonMist);
     mist.value.set(pal.mistColor);
@@ -148,14 +149,19 @@ export function createInkMaterials(params: InkParams, paper: THREE.Texture) {
     deep.value.set(pal.waterDeep);
     shallow.value.set(pal.waterShallow);
     sun.value.set(pal.sunColor);
-    night.value = next.theme === 'moonlit' ? 1 : 0;
+    night.value = theme === 'moonlit' ? 1 : 0;
+  }
+
+  function syncParams(next: InkParams) {
+    applyTheme(next.theme);
     brush.value = next.brushStroke;
     fog.value = next.mistDensity;
     ripple.value = next.rippleStrength;
   }
 
   return {
-    skyMat, terrainMat, waterMat, pineMat, grassMat, mirror, clock, wind, boat, lamp, sunX, ink, mid, syncParams,
+    skyMat, terrainMat, waterMat, pineMat, grassMat, mirror, clock, wind, boat, lamp, sunX, ink, mid,
+    applyTheme, syncParams,
     dispose() {
       [skyMat, terrainMat, waterMat, pineMat, grassMat, mirror].forEach(resource => resource.dispose());
     },

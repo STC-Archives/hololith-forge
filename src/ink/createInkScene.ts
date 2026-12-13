@@ -5,7 +5,7 @@ import { createInkMaterials } from './inkMaterials';
 import { createSampan } from './sampan';
 import { createPagoda } from './pagoda';
 import { createGrassGeometry, createPineGeometry } from './pines';
-import type { InkParams } from './types';
+import type { InkParams, InkThemeKey } from './types';
 
 function createFlock(materials: ReturnType<typeof createInkMaterials>) {
   // Bent wings, a tapered body and a narrow tail. Only the outer primaries
@@ -95,6 +95,12 @@ export function createInkScene(params: InkParams, paper: THREE.Texture) {
   let width = 1;
   let seconds = 0;
   let travel = 0;
+  const applyTheme = (theme: InkThemeKey) => {
+    const night = theme === 'moonlit';
+    materials.applyTheme(theme);
+    pagoda.update(night);
+    sampan.update(seconds, night);
+  };
   const syncParams = (next: InkParams) => {
     materials.syncParams(next);
     pagoda.update(next.theme === 'moonlit');
@@ -120,7 +126,7 @@ export function createInkScene(params: InkParams, paper: THREE.Texture) {
   update(0, params);
 
   return {
-    group, syncParams, update,
+    group, applyTheme, syncParams, update,
     fit(aspect: number) {
       // Recompose as a vertical scroll on tall screens. Keep the boat, sun and
       // landmark proportional even when the valley narrows.

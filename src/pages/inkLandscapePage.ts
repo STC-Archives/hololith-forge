@@ -111,6 +111,21 @@ export async function mountInkLandscapePage(
   controls.saveState();
 
   let dirty = true;
+  interface InkTransition {
+    fromTheme: InkThemeKey;
+    toTheme: InkThemeKey;
+    elapsed: number;
+    duration: number;
+    originX: number;
+    originY: number;
+    maxRadius: number;
+    seedX: number;
+    seedY: number;
+  }
+  let transition: InkTransition | null = null;
+  const computeMaxRadius = (originX: number, originY: number, aspect: number) =>
+    Math.hypot(Math.max(originX, 1 - originX) * aspect, Math.max(originY, 1 - originY));
+
   const resize = () => {
     dirty = true;
     const w = Math.max(host.clientWidth, 1), h = Math.max(host.clientHeight, 1);
@@ -125,6 +140,9 @@ export async function mountInkLandscapePage(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(3100000 / (w * h))));
     renderer.setSize(w, h);
     post.setResolution(w, h);
+    if (transition) {
+      transition.maxRadius = computeMaxRadius(transition.originX, transition.originY, aspect);
+    }
   };
   resize();
   const observer = new ResizeObserver(resize);
@@ -149,10 +167,10 @@ export async function mountInkLandscapePage(
     button.title = label;
     button.setAttribute('aria-label', label);
   }
-  function applyAll() {
+  function applyAll(syncChromeTheme = true) {
     world.syncParams(params);
     post.syncParams(params);
-    view.dataset.theme = params.theme;
+    if (syncChromeTheme) view.dataset.theme = params.theme;
     themes.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.inkTheme === params.theme)));
     controlsUI.forEach(input => {
       const value = params[input.dataset.param as keyof InkParams];
@@ -197,8 +215,47 @@ export async function mountInkLandscapePage(
     }
   });
   themes.forEach(btn => btn.addEventListener('click', () => {
-    params.theme = btn.dataset.inkTheme as InkThemeKey;
-    applyAll();
+    const nextTheme = btn.dataset.inkTheme as InkThemeKey;
+    if (nextTheme === params.theme && !transition) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      transition = null;
+      params.theme = nextTheme;
+      applyAll();
+      return;
+    }
+
+    const fromTheme = transition
+      ? (transition.elapsed / transition.duration >= 0.5 ? transition.toTheme : transition.fromTheme)
+      : params.theme;
+    if (nextTheme === fromTheme) {
+      transition = null;
+      params.theme = nextTheme;
+      applyAll();
+      return;
+    }
+
+    const hostRect = host.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    const w = Math.max(hostRect.width, 1);
+    const h = Math.max(hostRect.height, 1);
+    const originX = THREE.MathUtils.clamp((btnRect.left + btnRect.width * 0.5 - hostRect.left) / w, 0.08, 0.92);
+    const originY = THREE.MathUtils.clamp((btnRect.top + btnRect.height * 0.5 - hostRect.top) / h, 0.08, 0.92);
+
+    params.theme = nextTheme;
+    transition = {
+      fromTheme,
+      toTheme: nextTheme,
+      elapsed: 0,
+      duration: 1.55,
+      originX,
+      originY,
+      maxRadius: computeMaxRadius(originX, originY, w / h),
+      seedX: Math.random(),
+      seedY: Math.random(),
+    };
+    applyAll(false);
   }));
   controlsUI.forEach(input => input.addEventListener('input', () => {
     const key = input.dataset.param as keyof InkParams;
@@ -243,9 +300,38 @@ export async function mountInkLandscapePage(
       controls.autoRotateSpeed = Math.cos(tour * 0.15) * controls.maxAzimuthAngle * 1.08;
     }
     controls.update(dt);
-    if (!paused || dirty) {
+    if (!paused || dirty || transition) {
       world.update(paused ? 0 : dt, params);
-      post.render();
+      if (transition) {
+        transition.elapsed += dt;
+        const t = Math.min(transition.elapsed / transition.duration, 1);
+        if (t >= 0.48 && view.dataset.theme !== transition.toTheme) {
+          view.dataset.theme = transition.toTheme;
+        }
+        if (t >= 1) {
+          transition = null;
+          view.dataset.theme = params.theme;
+          world.applyTheme(params.theme);
+          post.syncParams(params);
+          post.render();
+        } else {
+          const ease = 1 - Math.pow(1 - t, 2.15);
+          const front = THREE.MathUtils.lerp(-0.14, transition.maxRadius + 0.36, ease);
+          const envelope = THREE.MathUtils.smoothstep(t, 0, 0.08) * (1 - THREE.MathUtils.smoothstep(t, 0.84, 1));
+          post.renderTransition({
+            fromTheme: transition.fromTheme,
+            toTheme: transition.toTheme,
+            front,
+            envelope,
+            originX: transition.originX,
+            originY: transition.originY,
+            seedX: transition.seedX,
+            seedY: transition.seedY,
+          }, world.applyTheme);
+        }
+      } else {
+        post.render();
+      }
       dirty = false;
       frames++;
     }
