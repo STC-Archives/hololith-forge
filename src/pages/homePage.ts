@@ -327,7 +327,7 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
           <circle cx="192" cy="122" r="2.6" fill="#f59e0b" />
           <path d="M150 48 Q 156 44, 162 48 M172 54 Q 177 51, 182 54 M160 60 Q 165 57, 170 60" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" />
         </svg>
-        <span class="preview-stat">Ink NPR · Caustics</span>
+        <span class="preview-stat">Ink Wash · Reflections</span>
       </div>
     `;
   }

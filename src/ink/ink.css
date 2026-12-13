@@ -1,0 +1,221 @@
+/* Only this route uses the lighter reading controls. */
+body:has(.ink-view) {
+  --ink-ui: #273633;
+  --ink-muted: #616b61;
+  --ink-line: rgb(42 54 46 / 17%);
+  --ink-panel: rgb(255 252 241 / 82%);
+  --ink-active: #293e3a;
+  --ink-contrast: #fffdf0;
+  --ink-red: #b53b29;
+  --ink-pad: clamp(14px, 2vw, 32px);
+}
+
+body:has(.ink-view[data-theme="moonlit"]) {
+  --ink-ui: #f5f1df;
+  --ink-muted: #d3d7da;
+  --ink-line: rgb(204 226 255 / 19%);
+  --ink-panel: rgb(21 35 53 / 84%);
+  --ink-active: #d9e6e6;
+  --ink-contrast: #122438;
+  --ink-red: #ed7b5b;
+}
+.ink-view {
+  width: 100%;
+  height: 100%;
+  color: var(--ink-ui);
+  color-scheme: light;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+}
+.ink-view button {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  transition: background-color 160ms, color 160ms;
+}
+.ink-view button:focus-visible,
+.ink-inscription a:focus-visible {
+  outline: 2px solid var(--ink-red);
+  outline-offset: 2px;
+}
+.ink-view .stage-canvas { background: #ede5d5; cursor: grab; }
+.ink-view .stage-canvas:active { cursor: grabbing; }
+
+body:has(.ink-view) .demo-nav { display: none; }
+.ink-view #ink-directory,
+.ink-view .ink-palettes,
+.ink-view #ink-settings {
+  position: fixed;
+  color: var(--ink-ui);
+  background: var(--ink-panel);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+  box-shadow: 0 3px 18px #192d2d10, inset 0 0 0 1px #ffffff21;
+  border: 1px solid var(--ink-line);
+  border-radius: 24px;
+}
+
+.ink-inscription, .ink-tools {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  top: var(--ink-pad);
+  gap: 6px;
+  user-select: none;
+}
+.ink-inscription { left: var(--ink-pad); }
+.ink-inscription a {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 9px;
+  color: inherit;
+  border-radius: 50%;
+}
+.ink-inscription svg { width: 21px; height: 21px; }
+.ink-inscription h1 {
+  font: 600 clamp(22px, 2.3vw, 36px)/1.12 'STKaiti', 'KaiTi', 'Kaiti SC', 'Songti SC', serif;
+  letter-spacing: 0.13em;
+}
+.ink-inscription span {
+  writing-mode: vertical-rl;
+  border-radius: 2px;
+  color: #fff1d7;
+  background: #b03625;
+  border: 1px solid #b03625;
+  box-shadow: inset 0 0 0 1px #ffd7b4b0;
+  font: 700 clamp(9px, 0.82vw, 13px)/1.1 'STKaiti', 'KaiTi', serif;
+  letter-spacing: 0.09em;
+  padding: 3px 2px 2px;
+  transform: rotate(-3deg);
+}
+.ink-tools { right: var(--ink-pad); }
+.ink-view #ink-directory {
+  inset: calc(var(--ink-pad) + 48px) var(--ink-pad) auto auto;
+  margin: 0;
+  padding: 14px;
+  width: min(342px, 92vw);
+  max-height: calc(100% - var(--ink-pad) - 66px);
+  border-radius: 14px;
+  font: 13px/1.45 system-ui, sans-serif;
+  overflow-y: auto;
+}
+#ink-directory strong { display: block; margin: 4px 10px 9px; font-size: 15px; }
+#ink-directory a {
+  color: inherit;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+#ink-directory span { color: var(--ink-muted); font: 12px ui-monospace, monospace; }
+#ink-directory a[aria-current], #ink-directory a[aria-current] span { color: var(--ink-red); }
+#ink-directory a:hover, .ink-inscription a:hover { background: var(--ink-line); }
+.ink-tools button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ink-tools svg { width: 18px; height: 18px; }
+.ink-tools button:hover, .ink-tools button[aria-expanded="true"],
+.ink-palettes button:hover { background: var(--ink-line); }
+.ink-view .ink-palettes {
+  bottom: var(--ink-pad);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+}
+.ink-palettes button {
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.055em;
+  padding: 0 16px;
+  height: 36px;
+  border-radius: 20px;
+}
+.ink-palettes i {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: linear-gradient(155deg,#f2ecdc 28%,#8a928d 45%,#1b272a 80%);
+  box-shadow: inset 0 0 0 1px #f8efe452;
+}
+.ink-palettes [data-ink-theme="bluegreen"] i {
+  background: linear-gradient(155deg,#f5d999 20%,#5da987 43%,#0d5659 80%);
+}
+.ink-palettes [data-ink-theme="moonlit"] i {
+  background: radial-gradient(circle at 65% 30%,#fff3cc 12%,transparent 17%),linear-gradient(155deg,#0b1e38 40%,#618baa);
+}
+.ink-palettes button[aria-pressed="true"] { color: var(--ink-contrast); background: var(--ink-active); }
+.ink-view #ink-settings {
+  right: var(--ink-pad);
+  top: calc(var(--ink-pad) + 50px);
+  max-height: calc(100% - var(--ink-pad) - 66px);
+  overflow: auto;
+  width: min(296px, 92vw);
+  border-radius: 17px;
+  z-index: 3;
+  padding: 17px 19px;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.ink-panel-header, .ink-checks, .ink-stats, #ink-settings label { display: flex; align-items: center; justify-content: space-between; }
+.ink-panel-header { font-size: 15px; margin-bottom: 10px; }
+.ink-panel-header button { font-size: 12px; color: var(--ink-red); }
+#ink-settings label { height: 33px; gap: 10px; }
+#ink-settings output { width: 34px; font: 12px ui-monospace, monospace; }
+#ink-settings input { accent-color: var(--ink-active); cursor: pointer; }
+#ink-settings input[type="range"] { flex: 1; min-width: 0; }
+.ink-stats, .ink-checks { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ink-line); }
+.ink-stats { font: 12px ui-monospace, monospace; color: var(--ink-muted); }
+.ink-hint {
+  position: fixed;
+  left: var(--ink-pad);
+  bottom: calc(var(--ink-pad) + 13px);
+  color: #fffceddb;
+  font: 12px system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 4px #102727;
+  pointer-events: none;
+  animation: ink-hint-fade 1s 6s forwards;
+}
+@keyframes ink-hint-fade { to { opacity: 0; } }
+.immersive .ink-inscription,
+.ink-view.immersive .ink-palettes, .immersive .ink-hint,
+.immersive .ink-tools button:not([data-action="hide"]) { display: none; }
+.ink-view.immersive .ink-tools { opacity: 0.14; transition: opacity 0.2s; }
+.ink-view.immersive .ink-tools:is(:hover, :has(:focus-visible)) { opacity: 1; }
+
+@media (max-width: 780px), (max-height: 530px) {
+  .ink-hint { display: none; }
+  .ink-palettes button { height: 30px; font-size: 12px; padding: 0 10px; gap: 6px; }
+  .ink-palettes i { width: 12px; height: 12px; }
+
+  .ink-tools { gap: 1px; }
+}
+@media (max-height: 460px) {
+  .ink-view .ink-palettes { bottom: 7px; }
+}
+@media (max-width: 415px) {
+  .ink-tools button { width: 29px; }
+  .ink-inscription { gap: 3px; }
+  .ink-inscription h1 { font-size: 20px; }
+  .ink-inscription a { margin-right: 2px; width: 28px; }
+  .ink-palettes button { padding: 0 7px; }
+}
+@media (max-width: 325px) {
+  .ink-inscription h1, .ink-inscription span, .ink-palettes i { display: none; }
+  .ink-palettes button { font-size: 11px; padding: 0 5px; }
+}

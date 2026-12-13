@@ -227,15 +227,15 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     path: '/ink-landscape',
     number: '12',
     title: '水墨山水 · 烟雨行舟',
-    subtitle: 'Ink-Wash Post-FX · River Caustics · Xuan Paper',
+    subtitle: 'Ink Wash · Planar Reflections · Xuan Paper',
     description:
-      '全套 WebGPU + TSL 中国传统水墨山水画卷：披麻皴法喀斯特群峰、实时双层 Worley 焦散烟波江水、一叶蓑笠孤舟、96 棵实例化古松、GPU 振翅归雁、谷间流雾与屏幕空间深度毛笔勾线+宣纸洇墨后处理。',
+      '沿江环视层叠石峰、临水古松与五层飞檐塔。乌篷船上的渔翁撑篙前行，山影与灯火随波荡漾。用三种设色和可调的皴法、烟岚、洇墨与宣纸肌理描绘山水。',
     category: 'shader',
-    tags: ['Ink-Wash NPR', 'River Caustics', 'Depth Sobel', 'Xuan Paper', '3 Palettes'],
+    tags: ['Ink-Wash NPR', 'Planar Reflection', 'Depth Edges', 'Xuan Paper', '3 Palettes'],
     accent: '#c83e2b',
     previewVariant: 'ink',
     pageTitle: 'Hololith Forge · 水墨山水 · 烟雨行舟',
-    mount: mountInkLandscapePage,
+    mount: root => mountInkLandscapePage(root, DEMO_REGISTRY),
   },
 ];
 
