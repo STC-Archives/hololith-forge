@@ -16,6 +16,9 @@
 | `/boids` | **GPU 空间哈希 Boids 3D 群集** | WebGPU `atomicAdd` / `atomicLoad` 构建 O(N) 3D 空间哈希网格、27 邻域 Reynolds 三大法则、`InstancedMesh` 顶点速度正交朝向与翼尖扑动动画、3D 捕食者/食饵交互 |
 | `/raymarching` | **TSL Raymarching & 3D SDF** | 零三角网格纯 TSL 全屏光线步进、液态平滑融球 / Gyroid 极小曲面 / CSG 布尔雕刻、四面体法线、半影软阴影、5 采样 SDF AO 与薄膜干涉 |
 | `/fluid` | **WebGPU Compute 3D SPH 粒子流体** | Clavet 双密度 3D SPH 不可压缩流体、空间哈希邻域搜索、每帧双子步积分、溃坝初始化、造浪动壁、指针涡流搅拌与片元伪 3D 球面法线水滴着色 |
+| `/cloth` | **GPU Position-Based 布料与柔体模拟** | 36×36（1,296 质点）WebGPU Compute Verlet + 36 次 Ping-Pong Jacobi 结构/剪切约束、3D 湍流阵风、金属球刚体碰撞与 GPU 实时平滑法线重建 |
+| `/materials` | **TSL 程序化 PBR 材质球工坊** | 6 组零贴图纯 TSL 物理材质（各向异性拉丝钛、薄膜干涉极光、次表面翠玉、3D Worley 熔岩、2×2 斜纹碳纤维、全息棱镜），支持 6 球对比矩阵与犹他茶壶/扭结环面精览 |
+| `/culling` | **GPU 视锥剔除与 Indirect Draw** | Compute Shader 对 6.5 万 ~ 10 万晶柱执行 6 平面视锥裁剪并原子写入 `IndirectStorageBufferAttribute`，零 CPU 遍历直接驱动 `drawIndexedIndirect`，支持上帝俯视视锥切片验证 |
 
 ## 如何快速新增一个 Demo
 

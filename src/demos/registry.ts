@@ -4,6 +4,9 @@ import { mountRubikPage } from '../pages/rubikPage';
 import { mountBoidsPage } from '../pages/boidsPage';
 import { mountRaymarchingPage } from '../pages/raymarchingPage';
 import { mountFluidPage } from '../pages/fluidPage';
+import { mountClothPage } from '../pages/clothPage';
+import { mountMaterialsPage } from '../pages/materialsPage';
+import { mountCullingPage } from '../pages/cullingPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -24,7 +27,16 @@ export interface DemoDefinition {
   category: DemoCategory;
   tags: string[];
   accent: string;
-  previewVariant: 'particles' | 'rubik' | 'boids' | 'raymarching' | 'fluid' | 'generic';
+  previewVariant:
+    | 'particles'
+    | 'rubik'
+    | 'boids'
+    | 'raymarching'
+    | 'fluid'
+    | 'cloth'
+    | 'materials'
+    | 'culling'
+    | 'generic';
   pageTitle: string;
   mount: PageMountFn;
 }
@@ -112,6 +124,51 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'CG Lab · WebGPU 3D SPH Particle Fluid',
     mount: mountFluidPage,
   },
+  {
+    id: 'cloth',
+    path: '/cloth',
+    number: '06',
+    title: 'GPU Position-Based 布料与柔体模拟',
+    subtitle: 'Ping-Pong PBD Solver · 3D Wind · Sphere Collision',
+    description:
+      '基于 WebGPU Compute 的 36×36（1,296 质点）织物动力学：每帧 36 次 Ping-Pong Jacobi 结构+剪切约束迭代、3D 湍流阵风、球体刚体碰撞投影与 GPU 实时平滑法线重建。',
+    category: 'compute',
+    tags: ['PBD Cloth', 'Verlet Integration', 'GPU Normals', '3D Collider'],
+    accent: '#ec4899',
+    previewVariant: 'cloth',
+    pageTitle: 'CG Lab · WebGPU PBD Cloth Simulation',
+    mount: mountClothPage,
+  },
+  {
+    id: 'materials',
+    path: '/materials',
+    number: '07',
+    title: 'TSL 程序化 PBR 材质球工坊',
+    subtitle: '6 Procedural Shaders · Zero Textures · IBL Look-Dev',
+    description:
+      '纯数学 TSL 编写的 6 组零贴图物理材质（各向异性拉丝钛、薄膜干涉极光、次表面翠玉、3D Worley 熔岩、2×2 斜纹碳纤维、全息棱镜），支持 6 球对比矩阵与犹他茶壶/扭结环面单模精览。',
+    category: 'shader',
+    tags: ['Procedural PBR', 'Anisotropy', 'Iridescence', '3D Worley', 'IBL'],
+    accent: '#10b981',
+    previewVariant: 'materials',
+    pageTitle: 'CG Lab · TSL Procedural PBR Material Studio',
+    mount: mountMaterialsPage,
+  },
+  {
+    id: 'culling',
+    path: '/culling',
+    number: '08',
+    title: 'GPU 视锥剔除与 Indirect Draw',
+    subtitle: 'GPU-Driven Pipeline · drawIndexedIndirect · 65K~100K',
+    description:
+      'WebGPU Compute Shader 对 6.5 万 ~ 10 万晶柱执行 6 平面视锥裁剪，原子写入 IndirectStorageBufferAttribute 直接驱动 drawIndexedIndirect；切换上帝俯视视角可直观看见视锥切片与实时剔除率。',
+    category: 'interactive',
+    tags: ['Indirect Draw', 'Frustum Culling', 'GPU-Driven', '65K~100K'],
+    accent: '#eab308',
+    previewVariant: 'culling',
+    pageTitle: 'CG Lab · GPU Frustum Culling & Indirect Draw',
+    mount: mountCullingPage,
+  },
 ];
 
 export interface UpcomingIdea {
@@ -122,18 +179,18 @@ export interface UpcomingIdea {
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
   {
-    title: 'GPU Position-Based 布料与柔体模拟',
-    category: 'compute',
-    note: 'WebGPU Compute 质点弹簧/PBD 约束求解、风场飘动与 3D 球体碰撞撕裂',
-  },
-  {
-    title: 'TSL 程序化 PBR 材质球工坊',
+    title: 'WebGPU 实时体积云与大气散射',
     category: 'shader',
-    note: '可交互式对比各向异性金属、次表面散射、薄膜干涉与 Triplanar 贴图映射',
+    note: 'Rayleigh/Mie 物理天空散射 + 3D Perlin-Worley 体积云光线步进与银边光照',
   },
   {
-    title: 'GPU 视锥剔除与 Indirect Draw',
-    category: 'interactive',
-    note: '用 IndirectStorageBufferAttribute 让 Compute Shader 自主裁剪并驱动海量实例化建筑/森林',
+    title: 'GPU Reaction-Diffusion 反应扩散图案',
+    category: 'compute',
+    note: 'Gray-Scott 偏微分方程在 GPU StorageTexture 上实时演化珊瑚/斑马纹生物形态',
+  },
+  {
+    title: 'Compute Shader 路径追踪入门 (Path Tracer)',
+    category: 'shader',
+    note: '在 WebGPU Compute 中实现 BVH / 球体 Cornell Box 蒙特卡洛渐进式全局光照',
   },
 ];

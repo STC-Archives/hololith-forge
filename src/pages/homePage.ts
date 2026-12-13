@@ -174,6 +174,74 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'cloth') {
+    return `
+      <div class="card-preview preview-cloth" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cl-silk" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.82" />
+              <stop offset="55%" stop-color="#a855f7" stop-opacity="0.78" />
+              <stop offset="100%" stop-color="#ec4899" stop-opacity="0.82" />
+            </linearGradient>
+          </defs>
+          <circle cx="195" cy="84" r="30" fill="#1e293b" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.2" />
+          <path d="M96 26 C 145 36, 215 36, 264 26 C 254 68, 272 104, 248 128 C 208 112, 162 134, 112 122 C 92 92, 108 62, 96 26 Z" fill="url(#cl-silk)" opacity="0.78" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.2" />
+          <path d="M114 48 Q 180 68, 250 50" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="1" />
+          <path d="M108 76 Q 186 98, 254 78" stroke="#e0f2fe" stroke-opacity="0.3" stroke-width="1" />
+          <path d="M112 102 Q 182 118, 248 104" stroke="#e0f2fe" stroke-opacity="0.25" stroke-width="1" />
+        </svg>
+        <span class="preview-stat">1,296 Verts · 36 PBD</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'materials') {
+    return `
+      <div class="card-preview preview-materials" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="m1" cx="35%" cy="32%" r="65%"><stop offset="0%" stop-color="#e2e8f0" /><stop offset="100%" stop-color="#334155" /></radialGradient>
+            <radialGradient id="m2" cx="35%" cy="32%" r="65%"><stop offset="0%" stop-color="#fef08a" /><stop offset="50%" stop-color="#ec4899" /><stop offset="100%" stop-color="#0284c7" /></radialGradient>
+            <radialGradient id="m3" cx="35%" cy="32%" r="65%"><stop offset="0%" stop-color="#a7f3d0" /><stop offset="60%" stop-color="#10b981" /><stop offset="100%" stop-color="#064e3b" /></radialGradient>
+            <radialGradient id="m4" cx="35%" cy="32%" r="65%"><stop offset="0%" stop-color="#fde047" /><stop offset="45%" stop-color="#ea580c" /><stop offset="100%" stop-color="#1e293b" /></radialGradient>
+          </defs>
+          <circle cx="96" cy="76" r="26" fill="url(#m1)" />
+          <circle cx="152" cy="76" r="26" fill="url(#m2)" />
+          <circle cx="208" cy="76" r="26" fill="url(#m3)" />
+          <circle cx="264" cy="76" r="26" fill="url(#m4)" />
+        </svg>
+        <span class="preview-stat">6 TSL PBR · 0 Maps</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'culling') {
+    return `
+      <div class="card-preview preview-culling" aria-hidden="true">
+        <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="70,118 294,24 316,124" fill="#38bdf8" fill-opacity="0.12" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="4 4" />
+          <circle cx="70" cy="118" r="4" fill="#fde047" />
+          <g fill="#1e293b" opacity="0.55">
+            <rect x="44" y="42" width="6" height="14" rx="1" />
+            <rect x="92" y="34" width="6" height="18" rx="1" />
+            <rect x="148" y="28" width="6" height="16" rx="1" />
+            <rect x="118" y="114" width="6" height="14" rx="1" />
+          </g>
+          <g>
+            <rect x="156" y="78" width="7" height="22" rx="1" fill="#38bdf8" />
+            <rect x="184" y="64" width="8" height="30" rx="1" fill="#5eead4" />
+            <rect x="216" y="54" width="8" height="34" rx="1" fill="#fde68a" />
+            <rect x="244" y="68" width="8" height="28" rx="1" fill="#38bdf8" />
+            <rect x="272" y="48" width="9" height="40" rx="1" fill="#5eead4" />
+            <rect x="228" y="92" width="7" height="20" rx="1" fill="#38bdf8" />
+          </g>
+        </svg>
+        <span class="preview-stat">65K~100K · Indirect</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
