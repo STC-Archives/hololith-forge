@@ -307,7 +307,7 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
           <circle cx="206" cy="100" r="18" fill="#e0f2fe" fill-opacity="0.55" stroke="#7dd3fc" stroke-width="1.5" />
           <circle cx="144" cy="56" r="6" fill="#38bdf8" />
         </svg>
-        <span class="preview-stat">Monte Carlo · GI</span>
+        <span class="preview-stat">NEE · 1280×800 HD</span>
       </div>
     `;
   }

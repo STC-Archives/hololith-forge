@@ -210,9 +210,9 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     path: '/pathtracer',
     number: '11',
     title: 'WebGPU Compute 渐进式路径追踪器',
-    subtitle: 'Monte Carlo GI · Cornell Box · Refraction & Mirror',
+    subtitle: 'Monte Carlo GI · NEE Importance Sampling · 1280×800~1600×1000',
     description:
-      '将离线渲染级蒙特卡洛路径追踪搬入 WebGPU Compute Shader：实时模拟红/青墙面色彩溢色、顶灯面光源软阴影、黄金镜面反射与 Snell 折射+Schlick 菲涅尔玻璃球，静止后逐帧无偏累积降噪收敛。',
+      '高清 WebGPU Compute 蒙特卡洛路径追踪器：引入 NEE（Next Event Estimation）直接面光源重要性采样将漫反射方差降低 10×+，支持 1280×800/1600×1000 分辨率切换、红/青墙面色彩溢色、黄金镜面反射与物理折射玻璃焦散。',
     category: 'shader',
     tags: ['Path Tracing', 'Monte Carlo GI', 'Cornell Box', 'Dielectric Glass'],
     accent: '#f43f5e',

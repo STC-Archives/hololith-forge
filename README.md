@@ -23,7 +23,7 @@
 | `STC-08` | `/culling` | **GPU 视锥剔除与 Indirect Draw** | Compute Shader 对 6.5 万 ~ 10 万晶柱执行 6 平面视锥裁剪并原子写入 `IndirectStorageBufferAttribute`，零 CPU 遍历直接驱动 `drawIndexedIndirect`，支持上帝俯视视锥切片验证 |
 | `STC-09` | `/clouds` | **WebGPU 实时体积云与大气散射** | GPU Compute 预烘焙 `96³` 无缝 3D Worley 体积纹理（`Storage3DTexture`）+ 硬件三线性 `texture3D` 全 Retina 68×5 步 Nubis 边缘雕蚀、Beer-Lambert 阴影与双瓣 HG 银边散射 |
 | `STC-10` | `/reaction-diffusion` | **GPU Reaction-Diffusion 反应扩散** | 512×512（26 万格）32 位浮点 Ping-Pong Compute 求解 Gray-Scott 偏微分方程，支持交互化学画笔、珊瑚/迷宫/细胞分裂预设与高度场 3D 浮雕法线着色 |
-| `STC-11` | `/pathtracer` | **WebGPU Compute 渐进式路径追踪器** | Cornell Box 蒙特卡洛全局光照（红/青色彩溢色、顶灯面光源软阴影、黄金镜面反射、Snell 折射+Schlick 菲涅尔玻璃球），每帧双采样无偏累积降噪 |
+| `STC-11` | `/pathtracer` | **WebGPU Compute 渐进式路径追踪器** | 高清 `1280×800` / `1600×1000` Cornell Box 蒙特卡洛全局光照 + **NEE 直接面光源重要性采样**（低噪点快速收敛、红/青溢色、金球反射、玻璃球折射焦散与实时 NEE 对比开关） |
 
 ## 快速启动
 

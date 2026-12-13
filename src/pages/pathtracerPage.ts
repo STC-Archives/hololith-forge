@@ -3,9 +3,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import {
   DEFAULT_PATHTRACER_PARAMS,
-  PT_HEIGHT,
-  PT_WIDTH,
+  PATHTRACER_RESOLUTIONS,
   createPathTracer,
+  type PathTracerHandle,
   type PathTracerParams,
 } from '../pathtracer/createPathTracer';
 import type { PageInstance } from '../router/createRouter';
@@ -19,20 +19,31 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
         <h1>WebGPU Compute · Path Tracer</h1>
       </div>
       <div class="hud-metrics hud-metrics-4">
-        <div><span class="label">分辨率</span><strong>${PT_WIDTH}×${PT_HEIGHT}</strong></div>
+        <div><span class="label">分辨率</span><strong id="pt-res">1280×800</strong></div>
         <div><span class="label">累积 SPP</span><strong id="pt-spp" class="status-solved">0</strong></div>
-        <div><span class="label">弹射深度</span><strong id="pt-bounces">6</strong></div>
+        <div><span class="label">采样策略</span><strong id="pt-mode">NEE 开</strong></div>
         <div><span class="label">FPS</span><strong id="pt-fps">-</strong></div>
       </div>
-      <p class="hud-hint">蒙特卡洛全局光照（Cornell Box 红/青溢色 + 黄金反射 + 物理折射玻璃）· 拖动相机自动重采样，静止 2 秒收敛至照片级画面</p>
+      <p class="hud-hint">高清 Compute 蒙特卡洛路径追踪 + NEE 直接面光源重要性采样 · 拖动相机重采样，静止 1~2 秒即可收敛出丝滑软阴影与焦散</p>
     </aside>
+
+    <section class="rubik-dock" aria-label="路径追踪快捷控制">
+      <div class="dock-row">
+        <button type="button" class="dock-btn primary" id="btn-pt-nee">NEE 直接采样: 开</button>
+        <button type="button" class="dock-btn" data-pt-res="fast">960×600</button>
+        <button type="button" class="dock-btn primary" data-pt-res="hd">1280×800 高清</button>
+        <button type="button" class="dock-btn" data-pt-res="ultra">1600×1000 超清</button>
+      </div>
+    </section>
   `;
 
   const container = root.querySelector<HTMLElement>('#pt-canvas-host')!;
   const badgeEl = root.querySelector<HTMLElement>('#pt-backend-badge')!;
+  const resEl = root.querySelector<HTMLElement>('#pt-res')!;
   const sppEl = root.querySelector<HTMLElement>('#pt-spp')!;
-  const bouncesEl = root.querySelector<HTMLElement>('#pt-bounces')!;
+  const modeEl = root.querySelector<HTMLElement>('#pt-mode')!;
   const fpsEl = root.querySelector<HTMLElement>('#pt-fps')!;
+  const btnNee = root.querySelector<HTMLButtonElement>('#btn-pt-nee')!;
 
   const params: PathTracerParams = { ...DEFAULT_PATHTRACER_PARAMS };
   let disposed = false;
@@ -40,14 +51,19 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
   const scene = new THREE.Scene();
   const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  const viewCamera = new THREE.PerspectiveCamera(46, PT_WIDTH / PT_HEIGHT, 0.1, 100);
+  const viewCamera = new THREE.PerspectiveCamera(
+    46,
+    window.innerWidth / Math.max(1, window.innerHeight),
+    0.1,
+    100,
+  );
   viewCamera.position.set(0.15, 0.08, 5.55);
 
   const renderer = new THREE.WebGPURenderer({
     antialias: false,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
 
@@ -61,15 +77,54 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
   badgeEl.textContent = isWebGPU ? 'WebGPU' : 'WebGL Fallback';
   badgeEl.classList.toggle('fallback', !isWebGPU);
 
-  const pt = createPathTracer(params);
   const quadGeo = new THREE.PlaneGeometry(2, 2);
-  const quadMesh = new THREE.Mesh(quadGeo, pt.material);
+  const quadMesh = new THREE.Mesh(quadGeo);
   scene.add(quadMesh);
 
-  await renderer.computeAsync(pt.computeReset);
+  let pt: PathTracerHandle | null = null;
+  let sppCount = 0;
+  let frameCounter = 0;
+  let needsReset = false;
+
+  const requestReset = () => {
+    needsReset = true;
+  };
+
+  const syncButtonsUI = () => {
+    btnNee.textContent = params.useNEE ? 'NEE 直接采样: 开' : 'NEE 直接采样: 关 (朴素)';
+    btnNee.classList.toggle('primary', params.useNEE);
+    modeEl.textContent = params.useNEE ? 'NEE 开' : '朴素 MC';
+
+    root.querySelectorAll<HTMLButtonElement>('button[data-pt-res]').forEach((btn) => {
+      btn.classList.toggle('primary', btn.dataset.ptRes === params.resolution);
+    });
+  };
+
+  const rebuildPathTracer = async () => {
+    if (disposed) return;
+    if (pt) {
+      pt.dispose();
+      pt = null;
+    }
+
+    const next = createPathTracer(params);
+    quadMesh.material = next.material;
+    await renderer.computeAsync(next.computeReset);
+    if (disposed) {
+      next.dispose();
+      return;
+    }
+    pt = next;
+    sppCount = 0;
+    needsReset = false;
+    resEl.textContent = `${next.width}×${next.height}`;
+    syncButtonsUI();
+  };
+
+  await rebuildPathTracer();
 
   const controls = new OrbitControls(viewCamera, renderer.domElement);
-  controls.enableDamping = false; // 关闭阻尼让松手后立刻开始静止收敛
+  controls.enableDamping = false;
   controls.enablePan = false;
   controls.minDistance = 3.2;
   controls.maxDistance = 8.5;
@@ -80,33 +135,53 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
   controls.target.set(0, -0.25, -0.35);
   controls.update();
 
-  let sppCount = 0;
-  let frameCounter = 0;
-  let needsReset = false;
-
-  const requestReset = () => {
-    needsReset = true;
-  };
-
   controls.addEventListener('change', requestReset);
+
+  btnNee.addEventListener('click', () => {
+    params.useNEE = !params.useNEE;
+    pt?.syncParams(params);
+    syncButtonsUI();
+    requestReset();
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('button[data-pt-res]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.ptRes as PathTracerParams['resolution'];
+      if (key === params.resolution) return;
+      params.resolution = key;
+      void rebuildPathTracer();
+    });
+  });
 
   // lil-gui 控制面板
   const gui = new GUI({ title: 'Monte Carlo Path Tracer', width: 286 });
   const syncAndReset = () => {
-    pt.syncParams(params);
-    bouncesEl.textContent = String(params.maxBounces);
+    pt?.syncParams(params);
+    syncButtonsUI();
     requestReset();
   };
 
+  gui
+    .add(params, 'resolution', {
+      [PATHTRACER_RESOLUTIONS.fast.label]: 'fast',
+      [PATHTRACER_RESOLUTIONS.hd.label]: 'hd',
+      [PATHTRACER_RESOLUTIONS.ultra.label]: 'ultra',
+    })
+    .name('追踪分辨率')
+    .listen()
+    .onChange(() => {
+      void rebuildPathTracer();
+    });
+  gui.add(params, 'useNEE').name('NEE 直接光源采样').listen().onChange(syncAndReset);
   gui.add(params, 'maxBounces', 2, 8, 1).name('最大弹射次数').onChange(syncAndReset);
   gui.add(params, 'lightIntensity', 4.0, 26.0, 0.5).name('顶灯面光源亮度').onChange(syncAndReset);
-  gui.add(params, 'orbIntensity', 0.0, 16.0, 0.5).name('青蓝能源球亮度').onChange(syncAndReset);
+  gui.add(params, 'orbIntensity', 0.0, 14.0, 0.5).name('青蓝能源球亮度').onChange(syncAndReset);
   gui.add(params, 'metalRoughness', 0.0, 0.45, 0.01).name('金球表面粗糙度').onChange(syncAndReset);
   gui.add(params, 'glassIOR', 1.05, 2.2, 0.02).name('玻璃球折射率 IOR').onChange(syncAndReset);
   gui
     .add(params, 'exposure', 0.4, 2.0, 0.05)
     .name('HDR 曝光（实时）')
-    .onChange(() => pt.syncParams(params));
+    .onChange(() => pt?.syncParams(params));
   gui
     .add(
       {
@@ -118,6 +193,7 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
 
   const onResize = () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
+    requestReset();
   };
   window.addEventListener('resize', onResize);
 
@@ -125,7 +201,7 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
   let lastMetric = performance.now();
 
   renderer.setAnimationLoop(() => {
-    if (disposed) return;
+    if (disposed || !pt) return;
 
     if (needsReset) {
       renderer.compute(pt.computeReset);
@@ -133,10 +209,12 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
       needsReset = false;
     }
 
-    pt.syncCamera(viewCamera);
+    const viewportAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    pt.syncCamera(viewCamera, viewportAspect);
 
-    // 每帧执行 2 次蒙特卡洛路径采样，加速渐进收敛
-    for (let s = 0; s < 2; s++) {
+    // 1280×800 / 1600×1000 下每帧 1~2 SPP，配合 NEE 瞬间低噪收敛
+    const samplesPerFrame = params.resolution === 'ultra' ? 1 : 2;
+    for (let s = 0; s < samplesPerFrame; s++) {
       frameCounter++;
       sppCount++;
       pt.setFrameIndex(frameCounter);
@@ -164,7 +242,7 @@ export async function mountPathTracerPage(root: HTMLElement): Promise<PageInstan
       gui.destroy();
       controls.dispose();
       quadGeo.dispose();
-      pt.dispose();
+      pt?.dispose();
       renderer.dispose();
     },
   };
