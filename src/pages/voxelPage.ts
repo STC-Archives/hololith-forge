@@ -90,7 +90,7 @@ export default defineDemo({
     queue.push({...cursor,phase:1});
   },{capture:true,signal});
   canvas.addEventListener('pointermove',e=>{
-    if (!e.isPrimary) return;
+    if (!e.isPrimary || (params.orbit && !drawing && !cursor.visible)) return;
     point(e);
     if (!drawing) return;
     // At most one continuation point per frame, joined by a 3D capsule.
@@ -114,10 +114,13 @@ export default defineDemo({
       Object.assign(params,defaults(params.preset));
       status();
     },
+    animate:()=>params.autoRotate || queue.length>0,
     render() {
-      sculptor.render(queue.shift()??cursor);
-      back.disabled=!sculptor.canUndo;
-      if (queue.length) ui.invalidate();
+      const stroke=queue.shift()??cursor;
+      sculptor.render(stroke);
+      const disabled=!sculptor.canUndo;
+      if (back.disabled!==disabled) back.disabled=disabled;
+      if (queue.length || stroke.visible!==cursor.visible) ui.invalidate();
     },
     dispose() { sculptor.dispose(); },
   };

@@ -1,7 +1,7 @@
 import { fullscreen } from '../gpu/device';
 import { noise2D } from '../gpu/noise';
-import { sample, view } from './field';
-import { topology } from './mesh';
+import { cachedNoise } from '../gpu/noiseTable';
+import { grid, sample, view } from './field';
 
 export const plinth = fullscreen + view + noise2D + `
 @fragment
@@ -17,14 +17,17 @@ fn fragment(@builtin(position) px: vec4f) -> @location(0) vec4f {
   let aa=max(fwidth(r),.001);
   let gv = p*5.0;
   let gridAA = max(fwidth(gv),vec2f(.001));
-  let grid = abs(fract(gv+.5)-.5)/gridAA;
-  let gu = 1.0-min(min(grid.x,grid.y),1.0);
-  let edge = 1.0-smoothstep(1.23-aa,1.23+aa,r);
-  let scale = atan2(p.y,p.x)*28.64789;
-  let ticks = (1.0-smoothstep(.02,.25,abs(fract(scale+.5)-.5)))
-    *smoothstep(1.115,1.14,r)*(1.0-smoothstep(1.17,1.18,r));
-  let lines = exp(-abs(r-1.2)*.85/aa)+.37*exp(-abs(r-1.12)*.85/aa);
-  if (t>0.0) {
+  if (t>0.0 && r<5.5) {
+    let grid = abs(fract(gv+.5)-.5)/gridAA;
+    let gu = 1.0-min(min(grid.x,grid.y),1.0);
+    let edge = 1.0-smoothstep(1.23-aa,1.23+aa,r);
+    var ticks=0.0;
+    if (r>1.115 && r<1.18) {
+      let scale = atan2(p.y,p.x)*28.64789;
+      ticks = (1.0-smoothstep(.02,.25,abs(fract(scale+.5)-.5)))
+        *smoothstep(1.115,1.14,r)*(1.0-smoothstep(1.17,1.18,r));
+    }
+    let lines = exp(-abs(r-1.2)*.85/aa)+.37*exp(-abs(r-1.12)*.85/aa);
     let base = vec3f(.047,.057,.08) + .54*tone + tone*gu*.27;
     let platform = base+.04+tone*exp(-abs(r-1.2)*19.0);
     let etch = mix(vec3f(.32,.91,.84),vec3f(1,.58,.26),f32(u.style.x==1));
@@ -36,10 +39,17 @@ fn fragment(@builtin(position) px: vec4f) -> @location(0) vec4f {
 }
 `;
 
-export const surface = topology + view + sample + noise2D + `
-@group(0) @binding(2) var<storage,read> gradient: array<vec4f>;
-@group(0) @binding(3) var<storage,read> refs: array<u32>;
-@group(0) @binding(4) var<storage,read> hit: Hit;
+export const surface = grid + view + sample + cachedNoise(4) + `
+@group(0) @binding(2) var<storage,read> refs: array<u32>;
+@group(0) @binding(3) var<storage,read> hit: Hit;
+
+fn slope(i: u32, coord: u32, stride: u32) -> f32 {
+  return field[i+min(1u,N-coord)*stride]-field[i-min(1u,coord)*stride];
+}
+fn gradient(c:vec3u) -> vec4f {
+  let i=volume(c);
+  return vec4f(slope(i,c.x,1u),slope(i,c.y,S),slope(i,c.z,S*S),field[i]);
+}
 
 struct Vertex {
   @builtin(position) clip: vec4f,
@@ -49,15 +59,19 @@ struct Vertex {
   @location(3) ao: f32,
 };
 @vertex fn vertex(@builtin(vertex_index) id: u32) -> Vertex {
-  let packed=refs[id];
-  let c=cell(packed>>4u);
-  let edge=edges[packed&15u];
-  let a=c+corners[edge.x]; let b=c+corners[edge.y];
-  let ga=gradient[volume(a)]; let gb=gradient[volume(b)];
+  var index=id;
+  if (u.style.y>.5) { index=refs[id]; }
+  let k=index/3u;
+  let axis=index%3u;
+  let a=vec3u(k%S,(k/S)%S,k/(S*S));
+  var b=a;
+  b[axis]++;
+  let ga=gradient(a); let gb=gradient(b);
   let t=ga.w/(ga.w-gb.w);
   let p=mix(point(a),point(b),t);
   let n=normalize(mix(ga.xyz,gb.xyz,t)+vec3f(1e-9));
-  var bary=vec3f(0); bary[id%3u]=1.0;
+  var bary=vec3f(0);
+  if (u.style.y>.5) { bary[id%3u]=1.0; }
   var ao = 0.0;
   for (var i=1;i<=5;i++) {
     let dist = .052*f32(i);
@@ -85,7 +99,8 @@ fn boxLight(r: vec3f, center: vec3f, width: f32, height: f32) -> f32 {
   let fresnel=pow(1.0-max(dot(n,eye),0.0),3.0);
   let top = smoothstep(-.4,.9,n.y);
   let light = .13+.28*top+.72*max(dot(n,key),0.0);
-  let grain=fbm2(v.world.xy*3.4+v.world.z*vec2f(3,-2));
+  var grain=0.0;
+  if (u.style.x!=2) { grain=fbm2(v.world.xy*3.4+v.world.z*vec2f(3,-2)); }
   var albedo = mix(vec3f(.001,.079,.078),vec3f(.052,.72,.448),smoothstep(.09,.95,grain));
   var metal = .25;
   if (u.style.x==1) { albedo=vec3f(.92,.313,.117)*(.75+.39*grain); metal=.85; }
@@ -114,14 +129,18 @@ fn boxLight(r: vec3f, center: vec3f, width: f32, height: f32) -> f32 {
   c=mix(c,albedo+vec3f(smoothstep(.94,.999,dot(r,key))),glaze*.98);
   c*=v.ao*v.ao*smoothstep(-1.18,-.52,v.world.y);
   c=pow(c/(.62+c*.72),vec3f(.4545));
-  let grid = smoothstep(vec3f(0),fwidth(v.bary)*.97,v.bary);
-  let line = 1.0-min(grid.x,min(grid.y,grid.z));
-  if (u.style.y>.5) { c=mix(c,vec3f(.032,.065,.093),line*.82); }
-  let radius = distance(v.world,hit.position.xyz)-u.brush.z;
-  let band = max(fwidth(radius),.002);
-  if (u.style.w>.5 && hit.position.w>0.0) {
-    let ink = select(vec3f(.25,1,.88),vec3f(1,.27,.13),u.style.z==1);
-    c=mix(c,ink,.14*(1.0-smoothstep(-band,band,radius))+.86*(1.0-smoothstep(band,band*2.1,abs(radius))));
+  if (u.style.y>.5) {
+    let grid = smoothstep(vec3f(0),fwidth(v.bary)*.97,v.bary);
+    let line = 1.0-min(grid.x,min(grid.y,grid.z));
+    c=mix(c,vec3f(.032,.065,.093),line*.82);
+  }
+  if (u.style.w>.5) {
+    let radius = distance(v.world,hit.position.xyz)-u.brush.z;
+    let band = max(fwidth(radius),.002);
+    if (hit.position.w>0.0) {
+      let ink = select(vec3f(.25,1,.88),vec3f(1,.27,.13),u.style.z==1);
+      c=mix(c,ink,.14*(1.0-smoothstep(-band,band,radius))+.86*(1.0-smoothstep(band,band*2.1,abs(radius))));
+    }
   }
   return vec4f(c,1);
 }

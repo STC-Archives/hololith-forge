@@ -6,6 +6,7 @@ import { sceneTarget } from '../gpu/target';
 import { cubeTable, trefoil } from './cubes';
 import { cells, seed, pick, sculpt } from './field';
 import { classify, emit } from './mesh';
+import { noiseTable } from '../gpu/noiseTable';
 import { surface, plinth } from './shade';
 
 export type Preset = 'knot' | 'gyroid' | 'rabbit';
@@ -23,7 +24,7 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
   const {device,buffer,kernel,group} = gpu;
   const target=sceneTarget(gpu);
   const n=cells**3, samples=(cells+1)**3;
-  const span=Math.ceil((cells+1)/4);
+  const span=Math.ceil((cells+1)/4), blocks=Math.ceil(cells/4);
   const write=gpu.uniform('sculpt · camera and brush',Array(48).fill(0));
   const table=buffer('marching cubes cases',256*16);
   const curve=trefoil(96);
@@ -36,16 +37,17 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
   const hit=buffer('brush contact',32);
   const cases=buffer('cell codes',n*4);
   const counts=buffer('vertex counts',n*4);
-  const gradient=buffer('smooth normals',samples*16);
-  const refs=buffer('compact edge references',n*15*4);
-  const draw=buffer('draw arguments',16,GPUBufferUsage.STORAGE|GPUBufferUsage.INDIRECT);
+  const refs=buffer('compact edge indices',n*15*4,GPUBufferUsage.STORAGE|GPUBufferUsage.INDEX);
+  const draw=buffer('draw arguments',20,GPUBufferUsage.STORAGE|GPUBufferUsage.INDIRECT);
   const make=kernel('seed volume',seed);
   const contact=kernel('intersect cursor',pick);
   const edit=kernel('capsule brush',sculpt);
   const code=kernel('classify cells',classify);
   const scan=prefixSum(gpu,counts);
   const pack=kernel('emit references',emit)([cases,table,scan.offsets,scan.total,refs,draw],Math.ceil(n/128));
-  const object=target.pipeline('sculpture',surface);
+  // The case table winds toward negative density, inside the sealed mesh.
+  const noise=noiseTable(gpu);
+  const object=target.pipeline('sculpture',surface,{cullMode:'front'});
   const backdrop=target.pipeline('turntable',plinth,{depth:'ignore'});
   const background=group(backdrop,[write]);
   const volume=pingPong(()=>{
@@ -56,12 +58,13 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
       seed:make([write,spine,source],span,span,span),
       pick:contact([write,source,hit],1),
       edit:edit([write,source,hit,dest],span,span,span),
-      classify:code([source,table,cases,counts,gradient],span,span,span),
-      surface:group(object,[write,source,gradient,refs,hit]),
+      classify:code([source,table,cases,counts],blocks,blocks,blocks),
+      surface:group(object,[write,source,refs,hit,noise.texture,noise.sampler]),
     };
   });
 
   const vp=new Matrix4(), inv=new Matrix4();
+  const data=new Float32Array(48);
   const snapshots:GPUBuffer[]=[];
   let history=0, undo=0, reset=true, disposed=false;
   const readback=buffer('triangle counter',4,GPUBufferUsage.MAP_READ);
@@ -85,16 +88,20 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
       vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       inv.copy(vp).invert();
       const canvas=renderer.domElement;
-      device.queue.writeBuffer(write,0,new Float32Array([
-        ...vp.elements,...inv.elements,...camera.position.toArray(),1,
-        stroke.x,stroke.y,params.radius,params.strength,
+      vp.toArray(data);
+      inv.toArray(data,16);
+      camera.position.toArray(data,32);
+      data.set([
+        1,stroke.x,stroke.y,params.radius,params.strength,
         params.material,+params.wire,stroke.subtract ? 1 : params.tool,+stroke.visible,
         ['knot','gyroid','rabbit'].indexOf(params.preset),stroke.phase,canvas.width,canvas.height,
-      ]));
+      ],35);
+      device.queue.writeBuffer(write,0,data);
       const encoder=device.createCommandEncoder();
       const changed=reset || undo>0 || stroke.phase>0;
       if (reset) {
         const init=encoder.beginComputePass();
+        noise.prepare(init);
         volume.read.seed(init);
         init.end();
         reset=false;
@@ -112,20 +119,22 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
         snapshots[history] ??= buffer('stroke snapshot',samples*4,GPUBufferUsage.COPY_SRC);
         encoder.copyBufferToBuffer(volume.read.source,0,snapshots[history++],0,samples*4);
       }
-      const pass=encoder.beginComputePass();
-      if (stroke.visible || stroke.phase) volume.read.pick(pass);
-      if (stroke.phase) {
-        volume.read.edit(pass);
-        volume.swap();
+      if (stroke.visible || changed) {
+        const pass=encoder.beginComputePass();
+        if (stroke.visible || stroke.phase) volume.read.pick(pass);
+        if (stroke.phase) {
+          volume.read.edit(pass);
+          volume.swap();
+        }
+        if (changed) {
+          volume.read.classify(pass);
+          scan.dispatch(pass);
+          pack(pass);
+          revision++;
+          countDirty=true;
+        }
+        pass.end();
       }
-      if (changed) {
-        volume.read.classify(pass);
-        scan.dispatch(pass);
-        pack(pass);
-        revision++;
-        countDirty=true;
-      }
-      pass.end();
       const sample=countDirty && !counting;
       if (sample) encoder.copyBufferToBuffer(scan.total,0,readback,0,4);
       const render=target.begin(encoder);
@@ -134,7 +143,11 @@ export function createSculptor(renderer:WebGPURenderer, camera:PerspectiveCamera
       render.draw(3);
       render.setPipeline(object);
       render.setBindGroup(0,volume.read.surface);
-      render.drawIndirect(draw,0);
+      if (params.wire) render.drawIndirect(draw,0);
+      else {
+        render.setIndexBuffer(refs,'uint32');
+        render.drawIndexedIndirect(draw,0);
+      }
       render.end();
       device.queue.submit([encoder.finish()]);
       if (sample) {

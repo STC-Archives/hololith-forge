@@ -9,6 +9,16 @@ export const edges = [
   [0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7],
 ];
 
+/** Address a physical edge by its lower lattice endpoint and its axis.
+ * The four cells meeting at an edge must all emit the same index. */
+export function edgeOffsets(stride: number) {
+  return edges.map(([a,b])=>{
+    const lo=corners[a].map((v,i)=>Math.min(v,corners[b][i]));
+    const axis=corners[a].findIndex((v,i)=>v!==corners[b][i]);
+    return 3*(lo[0]+stride*(lo[1]+stride*lo[2]))+axis;
+  });
+}
+
 /** 16 bytes per cube case: vertex count, two words of four-bit edge IDs
  * and padding. Reuse Three's canonical table without a second copy. */
 export function cubeTable() {
