@@ -19,3 +19,9 @@ export function mapSize(width: number, height: number, resolution: number) {
   const align = (n: number) => Math.max(64, Math.round(n * scale / 32) * 32);
   return [align(width), align(height)] as const;
 }
+
+// The maximum diffuse albedo in the shader is 0.78. Bound the last
+// bounce's relative contribution before retiring a stationary light field.
+export function feedbackSteps(bounce: number) {
+  return bounce<=0 ? 1 : 1+Math.ceil(Math.log(.0003)/Math.log(.78*bounce));
+}

@@ -65,6 +65,7 @@ export default defineDemo({
       reset();
     }
     if (key === 'resolution') resize();
+    if (key==='moving' || key==='power' || key==='bounce') light?.relight();
     updateBrush();
   });
   fields.presets('setting', '光照场景', [
@@ -115,17 +116,16 @@ export default defineDemo({
       Object.assign(params, defaults(params.setting));
       updateBrush();
       resize();
+      light?.relight();
     },
+    animate:()=>params.moving || (params.debug!==2 &&
+      ((params.debug===0 && params.haze) || Boolean(light?.settling()))),
     render() {
       const t = ui.time.value;
       const scale = artScale(art.width, art.height, params.setting);
       const x = art.width/2 + Math.sin(t*0.59)*162*scale;
       const y = art.height/2 + (45+Math.cos(t*1.8)*21)*scale;
-      light?.render([
-        canvas.width,canvas.height,t,params.power,
-        params.moving ? x : -10000, y, 7*scale, params.bounce,
-        params.exposure,params.debug,+params.haze,+params.haze,
-      ], ui.paused);
+      light?.render(params,t,x,y,7*scale,ui.paused);
     },
     dispose() { light?.dispose(); },
   };
