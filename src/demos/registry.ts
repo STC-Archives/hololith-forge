@@ -83,6 +83,7 @@ export interface DemoDefinition {
     | 'walker'
     | 'voxel-sculpt'
     | 'clustered-lights'
+    | 'black-hole'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -411,6 +412,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · Clustered 千灯神殿多光源管线',
     mount: lazyDemo(() => import('../pages/clusteredPage')),
   },
+  {
+    id: 'black-hole',
+    path: '/black-hole',
+    number: '22',
+    title: '广义相对论黑洞与吸积盘',
+    subtitle: 'Schwarzschild',
+    description:
+      '从盘面掠向极区，沿史瓦西时空中的光线观察扭曲星野、吸积盘的多重像与相对论频移。',
+    category: 'shader',
+    tags: ['Geodesics', 'Gravitational Lensing', 'HDR'],
+    accent: '#ffbb81',
+    previewVariant: 'black-hole',
+    pageTitle: 'Hololith Forge · 广义相对论黑洞与吸积盘',
+    mount: lazyDemo(() => import('../pages/blackHolePage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -420,7 +436,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '广义相对论黑洞与吸积盘', category: 'shader', note: '沿弯曲的光线路径观察引力透镜、光子环与多普勒频移。' },
   { title: '高斯泼溅点云画廊', category: 'interactive', note: '候选实验 · 比较透明排序和各向异性高斯投影对细节的影响。' },
   { title: '浅水方程与水面波纹', category: 'compute', note: '候选实验 · 交互造波，观察波在岛屿间的折射和绕射。' },
   { title: '极光与高空辉光', category: 'shader', note: '候选实验 · 用体积积分表现极光帘幕和移动的发光条带。' },

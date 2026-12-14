@@ -358,6 +358,7 @@ canvas {
 }
 
 .card-title {
+  text-wrap: balance;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.01em;

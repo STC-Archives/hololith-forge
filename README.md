@@ -34,6 +34,7 @@
 | `STC-19` | `/walker` | **多足程序化 IK 机甲步行器** | 分相抬足、解析逆运动学、地形跟随与手动驾驶 |
 | `STC-20` | `/voxel-sculpt` | **GPU Marching Cubes 实时体素雕刻台** | 80³ 网格、等值面提取、GPU 前缀和、间接绘制和八步撤销。 |
 | `STC-21` | `/clustered-lights` | **Clustered 千灯神殿多光源管线** | 4,800 个视锥分簇、最多 2,048 盏局部光源、镜像倒影和分簇热图。 |
+| `STC-22` | `/black-hole` | **广义相对论黑洞与吸积盘** | 史瓦西零测地线、吸积盘多重像、相对论频移与 HDR 辉光。 |
 
 ## 快速启动
 
@@ -47,6 +48,8 @@ pnpm dev
 ### 验收
 
 使用支持 TypeScript 类型擦除的 Node.js（推荐 24 或更高）和开启图形加速的 Chrome 运行 `pnpm check`。它依次执行 `pnpm test`、`pnpm build` 和 `pnpm test:ui`。浏览器测试会启动独立的本地 Vite 服务，运行全量操作巡检和 GPU 数值检查，结束后关闭浏览器和服务。可用 `CHROME_PATH` 指定 Chromium 可执行文件。
+
+浏览器巡检覆盖首页编号检索、卡片插图、预告去重、实验目录和四组视口。STC-17 起还会遍历预设、快捷开关与设置控件。GPU 检查对照 CPU 计算结果验证前缀和、分簇光源索引与黑洞光路。WebGPU 实验需要兼容设备，缺少支持时仍可使用实验目录或返回首页。
 
 ### 通用操作
 
@@ -123,9 +126,26 @@ GPU 在 80³ 个立方体上计算等值面。先查表统计顶点数，再用�
 
 视锥划分为 20 × 12 × 20 簇，每个计算工作组对照六个边界平面筛选光源球。GPU 通过位掩码计数和共享前缀和压紧灯光索引，片元只遍历所属分簇的列表。倒影用半分辨率镜像相机重新分簇，两次绘制复用同一套缓冲区。平均灯数统计所有分簇，包含空簇。
 
+### STC-22 · 广义相对论黑洞与吸积盘
+
+打开 [广义相对论黑洞与吸积盘](http://localhost:5173/black-hole)，从金色薄盘、蓝焰或极区俯瞰开始。拖动改变观测仰角和方位，滚轮或双指缩放。右下角可独立比较引力透镜和频移。关闭透镜后，光线按直线传播并保留半径为 2 M 的吸收球。关闭吸积盘可单独观察背景星空的畸变。
+
+按几何单位 `G = c = M = 1` 处理无自旋黑洞。GPU 用四阶 Runge–Kutta 法积分 `u″ + u = 3u²`，其中 `u = 1/r`。4,097 条径向轨道在临界冲量参数附近加密，观测距离或光路模型改变时重算。每个像素最多检查五次盘面交点，合成位于 6 M 以外的薄盘和远方星空。轨道方法参考 [Bruneton 的无自旋黑洞实时渲染论文](https://ebruneton.github.io/black_hole_shader/paper.pdf)。
+
+盘面密度、配色和星空均为程序化近似。频移开关控制引力红移和轨道运动的合成效应。这里未模拟黑洞自旋、传播时延或磁流体演化。
+
 ## 归档新 STC 蓝图
 
 1. 在 `src/pages/` 中使用 [defineDemo](src/ui/demoPage.ts) 创建页面。可参考[光线步进](src/pages/raymarchingPage.ts)绑定参数、预设和相机。在 `dispose` 中释放场景资源。自定义布局可直接复用[工具栏](src/ui/toolbar.ts)。
 2. 在 [DEMO_REGISTRY](src/demos/registry.ts) 追加实验配置，用 `accent` 指定主题色。主页画廊、分类统计、搜索、路由和实验目录会自动接入。
 3. 在 [previews.ts](src/demos/previews.ts) 添加卡片插图，移除 `UPCOMING_IDEAS` 中已经归档的项目。
 4. 在 `tests/<实验名>.test.mjs` 覆盖核心数值或几何逻辑，执行 `pnpm check`。
+
+### 共享 GPU 工具
+
+| 工具 | 用途 |
+| --- | --- |
+| [device](src/gpu/device.ts) 与 [target](src/gpu/target.ts) | 复用 Three.js 的设备、画布与尺寸管理，创建计算管线、绑定组、深度和多重采样附件。 |
+| [pingPong](src/gpu/pingPong.ts) 与 [jumpFlood](src/gpu/jumpFlood.ts) | 交替读写纹理或缓冲区，根据遮罩传播最近的有效像素位置。 |
+| [prefixSum](src/gpu/prefixSum.ts) | 扫描任意非空的紧密排列 `u32` 缓冲区，返回排他偏移和总量，供曲面与光源列表共用。 |
+| [noise](src/gpu/noise.ts) 与 [bloom](src/gpu/bloom.ts) | 共享二维哈希、格点噪声、分形噪声和 HDR 多级辉光。 |

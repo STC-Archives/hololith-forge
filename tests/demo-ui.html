@@ -10,7 +10,7 @@
 <pre id="result" role="status"></pre>
 <iframe title="待测实验"></iframe>
 <script type="module">
-import { DEMO_REGISTRY } from '../src/demos/registry.ts';
+import { DEMO_REGISTRY, UPCOMING_IDEAS } from '../src/demos/registry.ts';
 
 const result = document.querySelector('#result');
 const frame = document.querySelector('iframe');
@@ -19,6 +19,54 @@ const get = selector => frame.contentDocument.querySelector(selector);
 const action = name => get(`[data-action="${name}"]`);
 const key = code => frame.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { code, key: code }));
 const check = (condition, message) => { if (!condition) throw new Error(message); };
+
+async function checkHome() {
+  frame.src = '/';
+  const deadline = performance.now()+20000;
+  while (!get('#home-demo-grid a')) {
+    check(performance.now()<deadline, '首页列表加载超时');
+    await nextFrame();
+  }
+  const doc = frame.contentDocument;
+  const cards = () => [...doc.querySelectorAll('.demo-card')];
+  check(cards().length === DEMO_REGISTRY.length, '首页实验数量');
+  const ideas = [...doc.querySelectorAll('.roadmap-card h3')].map(el=>el.textContent);
+  check(ideas.length === UPCOMING_IDEAS.length && new Set(ideas).size === ideas.length, '预告数量与去重');
+  for (const demo of DEMO_REGISTRY) {
+    check(!ideas.includes(demo.title), '已上线实验仍在预告 ' + demo.title);
+    const input = get('#home-search-input');
+    input.value = 'STC-'+demo.number;
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+    const found = cards();
+    check(found.length===1 && found[0].pathname===demo.path, '编号检索 ' + demo.number);
+    if (Number(demo.number)>=17) check(found[0].querySelector('.card-preview svg'), '缺少插图 ' + demo.number);
+  }
+}
+
+async function checkFields(panel) {
+  for (const el of panel.querySelectorAll('input[data-param],select[data-param]')) {
+    if (el.disabled) continue;
+    const kind=el.type;
+    const before=kind==='checkbox' ? el.checked : el.value;
+    const change=value=>{
+      if (kind==='checkbox') el.checked=value;
+      else el.value=value;
+      el.dispatchEvent(new Event(['range','color'].includes(kind)?'input':'change',{bubbles:true}));
+    };
+    const next=kind==='checkbox' ? !before :
+      kind==='range' ? before===el.max ? el.min : el.max :
+      kind==='color' ? before==='#e0656a' ? '#8fcaff' : '#e0656a' :
+      [...el.options].find(option=>option.value!==before).value;
+    change(next);
+    await nextFrame();
+    const state=kind==='checkbox' ? el.checked : el.value;
+    check(state!==before,'参数未生效 '+el.dataset.param);
+    if (kind==='range') check(el.getAttribute('aria-valuetext')===el.nextElementSibling.value,'数值标注 '+el.dataset.param);
+    change(before);
+    await nextFrame();
+    check((kind==='checkbox' ? el.checked : el.value)===before,'参数还原 '+el.dataset.param);
+  }
+}
 
 async function checkPage(demo) {
   const deadline = performance.now() + 20000;
@@ -52,6 +100,7 @@ async function checkPage(demo) {
   check(slider.value !== before, '调整滑杆');
   action('defaults').click();
   check(slider.value === before, '恢复当前预设');
+  if (Number(demo.number)>=17) await checkFields(panel);
   action('index').click();
   check(panel.hidden && directory.matches(':popover-open'), '打开目录时收起设置');
   action('settings').click();
@@ -126,6 +175,8 @@ async function checkPage(demo) {
 }
 
 try {
+  result.textContent = '检查中 · 首页图集和编号检索';
+  await checkHome();
   frame.src = DEMO_REGISTRY[0].path;
   for (const [i, demo] of DEMO_REGISTRY.entries()) {
     result.textContent = `检查中 · ${demo.title}`;
@@ -135,7 +186,7 @@ try {
     }
     await checkPage(demo);
   }
-  result.textContent = `PASS · ${DEMO_REGISTRY.length} 个实验的工具、设置、目录与响应式布局`;
+  result.textContent = `PASS · ${DEMO_REGISTRY.length} 个实验的首页检索、工具、设置、目录与响应式布局`;
   frame.remove();
 } catch (error) {
   result.textContent = `FAIL · ${frame.contentWindow.location.pathname} · ${error.message}`;

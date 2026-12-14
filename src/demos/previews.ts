@@ -480,12 +480,22 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
           <circle cx="253" cy="47" r="24" fill="#ffedce"/>
           <path d="M0 90 91 58 185 94 300 66 360 87V150H0Z" fill="#cd8159"/>
           <path d="M0 98Q84 85 172 106T360 93V150H0Z" fill="#7b4332"/>
-          <g stroke="#202939" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M148 70 102 49 76 101M146 71 120 66 105 120M185 66 210 66 229 116M196 64 246 67 268 100M166 71 150 82 147 111"/></g>
+          <ellipse cx="175" cy="106" rx="92" ry="12" fill="#451e23" opacity=".5"/>
+          <path d="M149 58 144 25" stroke="#303c53" stroke-width="3"/>
+          <circle cx="144" cy="24" r="3" fill="#ffc470"/>
+          <rect x="142" y="40" width="27" height="12" rx="4" fill="#223045"/>
+          <g stroke="#202939" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M148 70 102 49 76 101M146 71 120 66 105 120M185 66 210 66 229 116M196 64 246 67 268 100M166 71 150 82 147 111M176 73 189 84 192 119"/></g>
           <rect x="130" y="46" width="82" height="34" rx="10" fill="#f1e4d2"/>
           <rect x="170" y="51" width="49" height="30" rx="7" fill="#f87827"/>
           <rect x="175" y="57" width="39" height="16" rx="5" fill="#182236"/>
           <path d="M181 65h8m9 0h9" stroke="#78fffd" stroke-width="5"/>
-          <path d="M102 49 86 79m34-13-7 28m97-28 10 27m26-26 13 20" stroke="#ff9b35" stroke-width="11"/>
+          <path d="M102 49 86 79m34-13-7 28m97-28 10 27m26-26 13 20M150 81 148 99M189 84 191 103" stroke="#ff9b35" stroke-width="11"/>
+          <path d="M138 57h22M138 63h17M138 69h15" stroke="#9a8772" stroke-width="2"/>
+          <g stroke="#2d3441" stroke-width="3" fill="#ffc266">
+            <circle cx="102" cy="49" r="5"/><circle cx="120" cy="66" r="5"/>
+            <circle cx="150" cy="81" r="5"/><circle cx="189" cy="84" r="5"/>
+            <circle cx="210" cy="66" r="5"/><circle cx="246" cy="67" r="5"/>
+          </g>
         </svg>
         <span class="preview-stat">6 Legs · Analytical IK</span>
       </div>
@@ -531,6 +541,32 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
           <circle cx="180" cy="76" r="36" fill="url(#nave-light)"/><circle cx="180" cy="76" r="6" fill="#ffffda"/>
         </svg>
         <span class="preview-stat">1,024 Lights · 4,800 Clusters</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'black-hole') {
+    return `
+      <div class="card-preview preview-black-hole" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="bh-sky"><stop stop-color="#844623"/><stop offset=".53" stop-color="#221621"/><stop offset="1" stop-color="#070d19"/></radialGradient>
+            <linearGradient id="bh-gas" x2="1" y2="0"><stop stop-color="#df5320" stop-opacity=".1"/><stop offset=".28" stop-color="#ffaf55"/><stop offset=".48" stop-color="#fff0b9"/><stop offset=".7" stop-color="#ff8d31"/><stop offset="1" stop-color="#a82917" stop-opacity=".1"/></linearGradient>
+            <filter id="bh-halo" x="-40%" width="180%" y="-90%" height="280%"><feGaussianBlur stdDeviation="6"/></filter>
+          </defs>
+          <rect width="360" height="150" fill="url(#bh-sky)"/>
+          ${Array.from({length:70},(_,i)=>`<circle fill="#ddeaff" cx="${(i*139)%357}" cy="${(i*i*61+17*i)%149}" r="${i%5?.45:1}" opacity=".58"/>`).join('')}
+          <g transform="rotate(-8 180 76)">
+            <circle cx="180" cy="76" r="41" stroke="#ff9a4e" stroke-width="16" filter="url(#bh-halo)"/>
+            <path d="M-4 80Q75 61 106 58C140 53 139 18 180 18S222 53 254 58Q322 62 364 80" stroke="url(#bh-gas)" stroke-width="12" filter="url(#bh-halo)"/>
+            ${[0,4,8,13].map((d,i)=>`<path d="M-4 80 Q69 ${60+d} 104 ${56+d} C133 ${51+d} 140 ${17+d} 180 ${17+d} S221 ${51+d} 256 ${56+d} Q298 ${60+d} 364 80" stroke="url(#bh-gas)" stroke-width="${i+1}" />`).join('')}
+            <circle cx="180" cy="76" r="38" fill="#03040a" stroke="#fbc97d" stroke-width="1.7"/>
+            <ellipse cx="180" cy="81" rx="174" ry="10" fill="url(#bh-gas)" filter="url(#bh-halo)"/>
+            <path d="M0 78Q141 105 360 78" stroke="url(#bh-gas)" stroke-width="9"/>
+            <path d="M0 77Q165 99 360 77" stroke="url(#bh-gas)" stroke-width="2"/>
+          </g>
+        </svg>
+        <span class="preview-stat">Schwarzschild · RK4</span>
       </div>
     `;
   }
