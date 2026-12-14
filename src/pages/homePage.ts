@@ -412,6 +412,39 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'collision-box') {
+    const colors = ['#40dac9', '#ef6354', '#ffab31', '#489ff7', '#b4ccec', '#374d70'];
+    const blocks = [
+      [120, 86, 0, -4], [144, 79, 4, 15], [169, 75, 3, -9], [196, 80, 1, 3], [221, 76, 2, 12], [243, 87, 5, -19],
+      [160, 46, 1, -18], [188, 32, 0, 24], [214, 57, 4, -5], [122, 50, 3, -22], [234, 34, 2, 19],
+      [124, 103, 2, 8], [148, 96, 5, -13], [177, 94, 0, 17], [207, 99, 3, -7], [234, 102, 0, 11],
+      [145, 114, 3, -8], [171, 116, 4, 4], [198, 117, 2, 7], [219, 112, 1, -14],
+    ];
+    return `
+      <div class="card-preview preview-collision" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="box-room"><stop stop-color="#204656"/><stop offset="1" stop-color="#060d20"/></radialGradient>
+            <g id="box-block">
+              <path d="M-12-6 0-12 12-6V7L0 13-12 7Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M-12-6 0-12 12-6 0 0Z" fill="#fff" opacity=".45"/>
+              <path d="M0 0 12-6V7L0 13Z" fill="#000" opacity=".24"/>
+              <path d="M-10-5-1 0V9" stroke="#fff" stroke-linecap="round" stroke-width="1.6" opacity=".66"/>
+            </g>
+          </defs>
+          <path fill="url(#box-room)" d="M0 0h360v150H0z"/>
+          <path d="M100 110 180 84 260 110 180 140Z" fill="#143a4c" stroke="#77e3ef"/>
+          <path d="M100 110V22L180 5 260 22V110M180 5V84" stroke="#83dce4" opacity=".41"/>
+          ${blocks.map(([x, y, shade, angle]) =>
+            `<use href="#box-block" color="${colors[shade]}" transform="translate(${x} ${y}) rotate(${angle})"/>`,
+          ).join('')}
+          <path d="M100 22 180 42 260 22M180 42V140" stroke="#baedee" opacity=".38"/>
+        </svg>
+        <span class="preview-stat">512 Bodies · XPBD</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
@@ -475,7 +508,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
 
         <section class="demo-grid" id="home-demo-grid" aria-label="STC 全息蓝图列表"></section>
 
-        <section class="home-roadmap" aria-label="待掘 STC 蓝图与扩展指引">
+        <section class="home-roadmap" aria-label="待掘 STC 蓝图与扩展指引" ${UPCOMING_IDEAS.length ? '' : 'hidden'}>
           <div class="section-head">
             <h2>待掘 STC 蓝图 · Forge Roadmap</h2>
             <span class="section-hint">归档新全息蓝图只需在 <code>src/demos/registry.ts</code> 追加一条配置即可自动接入</span>

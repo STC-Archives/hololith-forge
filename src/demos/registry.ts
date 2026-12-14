@@ -14,6 +14,7 @@ import { mountInkLandscapePage } from '../pages/inkLandscapePage';
 import { mountOceanPage } from '../pages/oceanPage';
 import { mountBattleshipPage } from '../pages/battleshipPage';
 import { mountPlanetPage } from '../pages/planetPage';
+import { mountCollisionBoxPage } from '../pages/collisionBoxPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -54,6 +55,7 @@ export interface DemoDefinition {
     | 'ocean'
     | 'battleship'
     | 'planet'
+    | 'collision-box'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -292,6 +294,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 过程化星球地形与大气环',
     mount: mountPlanetPage,
   },
+  {
+    id: 'collision-box',
+    path: '/collision-box',
+    number: '16',
+    title: 'WebGPU 柔体与刚体物理碰撞箱',
+    subtitle: 'XPBD · Shape Matching · Spatial Grid',
+    description:
+      '在玻璃箱中投放最多 512 个果冻块与金属块，观察挤压、回弹和堆叠。切换两侧对撞或失重漂浮，双击施加局部冲击，用形变着色比较柔体与刚体。',
+    category: 'compute',
+    tags: ['XPBD', 'Soft & Rigid Bodies', 'Spatial Grid', 'Compute Shader'],
+    accent: '#60ead7',
+    previewVariant: 'collision-box',
+    pageTitle: 'Hololith Forge · WebGPU 柔体与刚体物理碰撞箱',
+    mount: mountCollisionBoxPage,
+  },
 ];
 
 export interface UpcomingIdea {
@@ -300,10 +317,4 @@ export interface UpcomingIdea {
   note: string;
 }
 
-export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  {
-    title: 'WebGPU Compute 柔体与刚体物理碰撞箱',
-    category: 'compute',
-    note: 'XPBD 约束求解器实现数百个弹性软体果冻块与刚体在显存中的实时堆叠碰撞',
-  },
-];
+export const UPCOMING_IDEAS: UpcomingIdea[] = [];

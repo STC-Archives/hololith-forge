@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>XPBD 碰撞箱 · 数值检查</title>
+<pre id="result">正在检查 WebGPU…</pre>
+<script type="module">
+import { Vector3, WebGPUBackend, WebGPURenderer } from 'three/webgpu';
+import { createSolver } from '../src/collision/solver.ts';
+import { CEILING, HALF_BOX, REST, RADIUS, defaults, softCount } from '../src/collision/model.ts';
+
+const result = document.querySelector('#result');
+const renderer = new WebGPURenderer();
+const params = defaults('drop');
+const check = (condition, message) => { if (!condition) throw new Error(message); };
+const read = async buffer => new Float32Array(await renderer.getArrayBufferAsync(buffer.value));
+let solver;
+const run = steps => { for (let i = 0; i < steps; i++) solver.step(); };
+
+// Only the test page reads data back. The demo renders directly from storage.
+async function measure(label) {
+  const points = await read(solver.positions);
+  const velocity = await read(solver.velocities);
+  const count = params.size ** 3;
+  let height = 0, highest = 0, energy = 0, soft = 0, elastic = 0, rigid = 0;
+  for (let body = 0; body < count; body++) {
+    const start = 32 * body;
+    const isSoft = points[start + 3] > 0.75;
+    if (isSoft) soft++;
+    for (let i = 0; i < 8; i++) {
+      const k = start + 4 * i;
+      const x = points[k], y = points[k + 1], z = points[k + 2];
+      const outside = Math.max(Math.abs(x) - HALF_BOX, Math.abs(z) - HALF_BOX, -y, y - CEILING);
+      check(outside + RADIUS < 1e-4, label + ' 质点越界或坐标无效');
+      height += y;
+      highest = Math.max(highest, y);
+      energy += velocity[k] ** 2 + velocity[k + 1] ** 2 + velocity[k + 2] ** 2;
+      for (let j = i + 1; j < 8; j++) {
+        const m = start + 4 * j;
+        const mask = i ^ j;
+        const rest = REST * Math.sqrt((mask & 1) + ((mask >> 1) & 1) + (mask >> 2));
+        const distance = Math.hypot(x - points[m], y - points[m + 1], z - points[m + 2]);
+        const error = Math.abs(distance / rest - 1);
+        if (isSoft) elastic = Math.max(elastic, error);
+        else rigid = Math.max(rigid, error);
+      }
+    }
+  }
+  check(soft === softCount(params), label + ' 材质数量错误');
+  check(rigid < 0.00005, label + ' 刚体形变过大');
+  const speed = Math.sqrt(energy / (count * 8));
+  check(Number.isFinite(speed) && speed <= 20.01, label + ' 速度无效');
+  return { points, velocity, speed, elastic, rigid, highest, height: height / (count * 8) };
+}
+
+async function test() {
+  await renderer.init();
+  check(renderer.backend instanceof WebGPUBackend, '需要支持 WebGPU 的浏览器');
+  solver = createSolver(renderer, params);
+  const initial = await measure('投放');
+  check(initial.elastic < 0.00005, '初始柔体应处于静止构形');
+  run(90);
+  const landing = await measure('落地');
+  check(landing.height < initial.height - 1 && landing.elastic > 0.02, '下落或弹性压缩失败');
+  run(910);
+  const settled = await measure('堆叠');
+  check(settled.height > 1.8 && settled.highest > 4, '堆叠塌陷或穿透');
+  check(settled.speed < 0.25, '堆叠未稳定');
+  solver.pulse();
+  run(32);
+  const launched = await measure('冲击');
+  check(launched.height > settled.height + 0.8, '冲击未生效');
+
+  solver.reset();
+  const reset = await measure('重置');
+  for (const key of ['points', 'velocity']) {
+    check(reset[key].every((v, i) => v === initial[key][i]), '重新投放没有恢复初始状态');
+  }
+  Object.assign(params, defaults('impact'), { size: 4, softPercent: 0 });
+  solver.reset();
+  const start = await measure('对撞开始');
+  // Compare the two groups using their original side, even after they move.
+  function approach(state) {
+    let sum = 0;
+    for (let i = 0; i < params.size ** 3 * 8; i++) {
+      sum -= Math.sign(start.points[i * 4]) * state.velocity[i * 4];
+    }
+    return sum / (params.size ** 3 * 8);
+  }
+  check(approach(start) > 6, '对撞初速度方向错误');
+  run(85);
+  const impact = await measure('刚体对撞');
+  check(approach(impact) < 3, '对撞未改变运动');
+  Object.assign(params, defaults('float'), { size: 6, softPercent: 100 });
+  solver.reset();
+  const floating = await measure('失重开始');
+  run(100);
+  const drift = await measure('失重');
+  check(Math.abs(drift.height - floating.height) < 0.3, '失重下质心漂移过大');
+  solver.pulse(new Vector3(2, 0, 1));
+  run(120);
+  await measure('局部冲击');
+
+  return [
+    `PASS · 512 个方块，落地时最大柔体应变 ${(100 * landing.elastic).toFixed(1)}%`,
+    `堆叠 10 秒后均方根速度 ${settled.speed.toFixed(3)}，冲击后平均升高 ${(launched.height - settled.height).toFixed(2)}`,
+    `64 个刚体对撞，最大相对长度误差 ${impact.rigid.toExponential(2)}`,
+    '重新投放、216 个柔体失重漂浮和局部冲击均通过',
+  ].join('\n');
+}
+
+try {
+  result.textContent = await test();
+} catch (error) {
+  result.textContent = 'FAIL · ' + error.message;
+  console.error(error);
+} finally {
+  solver?.dispose();
+  await renderer.dispose();
+}
+</script>
+</html>
