@@ -471,6 +471,27 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'walker') {
+    return `
+      <div class="card-preview preview-walker" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="walker-sky" x2="0" y2="1"><stop stop-color="#425876"/><stop offset="1" stop-color="#ffd490"/></linearGradient></defs>
+          <rect width="360" height="150" fill="url(#walker-sky)"/>
+          <circle cx="253" cy="47" r="24" fill="#ffedce"/>
+          <path d="M0 90 91 58 185 94 300 66 360 87V150H0Z" fill="#cd8159"/>
+          <path d="M0 98Q84 85 172 106T360 93V150H0Z" fill="#7b4332"/>
+          <g stroke="#202939" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M148 70 102 49 76 101M146 71 120 66 105 120M185 66 210 66 229 116M196 64 246 67 268 100M166 71 150 82 147 111"/></g>
+          <rect x="130" y="46" width="82" height="34" rx="10" fill="#f1e4d2"/>
+          <rect x="170" y="51" width="49" height="30" rx="7" fill="#f87827"/>
+          <rect x="175" y="57" width="39" height="16" rx="5" fill="#182236"/>
+          <path d="M181 65h8m9 0h9" stroke="#78fffd" stroke-width="5"/>
+          <path d="M102 49 86 79m34-13-7 28m97-28 10 27m26-26 13 20" stroke="#ff9b35" stroke-width="11"/>
+        </svg>
+        <span class="preview-stat">6 Legs · Analytical IK</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

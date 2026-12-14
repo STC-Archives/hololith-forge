@@ -80,6 +80,7 @@ export interface DemoDefinition {
     | 'collision-box'
     | 'radiance-cascades'
     | 'wind-tunnel'
+    | 'walker'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -363,6 +364,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 欧拉网格风洞与彩色烟羽',
     mount: lazyDemo(() => import('../pages/windPage')),
   },
+  {
+    id: 'walker',
+    path: '/walker',
+    number: '19',
+    title: '多足程序化 IK 机甲步行器',
+    subtitle: 'Inverse Kinematics · Procedural Gait',
+    description:
+      '驾驶一台六足勘测机穿越赤沙丘陵和冻原，观察交替三足与波动步态。各足独立选择落点，解析逆运动学控制关节，车身随地形调整姿态。',
+    category: 'interactive',
+    tags: ['IK', 'Hexapod', 'Gait', 'Terrain'],
+    accent: '#ffa658',
+    previewVariant: 'walker',
+    pageTitle: 'Hololith Forge · 多足程序化 IK 机甲步行器',
+    mount: lazyDemo(() => import('../pages/walkerPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -372,7 +388,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '多足程序化 IK 机甲步行器', category: 'interactive', note: '让机械足根据落脚点调节步态和关节角度，跨越起伏地形。' },
   { title: 'GPU Marching Cubes 实时体素雕刻台', category: 'interactive', note: '用笔刷在三维标量场中增减体积，在 GPU 上重建等值面。' },
   { title: 'Clustered 千灯神殿', category: 'interactive', note: '在穹顶与柱廊间漫游，检查视锥分簇与局部光源分配。' },
   { title: '广义相对论黑洞与吸积盘', category: 'shader', note: '沿弯曲的光线路径观察引力透镜、光子环与多普勒频移。' },
