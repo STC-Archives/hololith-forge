@@ -10,6 +10,31 @@ export function getGPU(renderer: WebGPURenderer) {
   const config = context.getConfiguration();
   if (!config) throw new Error('WebGPU canvas is not configured');
   const { device, format } = config;
+  const resources = createCompute(device);
+  const { group } = resources;
+  function screen(label: string, fragment: string, bindings: readonly Binding[]) {
+    const module = device.createShaderModule({ label, code: fullscreen + fragment });
+    const pipeline = device.createRenderPipeline({
+      label, layout: 'auto', vertex: { module, entryPoint: 'vertex' },
+      fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
+    });
+    const bound = group(pipeline, bindings);
+    return (encoder: GPUCommandEncoder) => {
+      const pass = encoder.beginRenderPass({ colorAttachments: [{
+        view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store',
+      }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bound);
+      pass.draw(3);
+      pass.end();
+    };
+  }
+  return { ...resources, context, format, screen };
+}
+
+export type ComputeContext = ReturnType<typeof createCompute>;
+
+export function createCompute(device: GPUDevice) {
   const resources: (GPUBuffer | GPUTexture)[] = [];
 
   function buffer(label: string, bytes: number, usage: GPUBufferUsageFlags = GPUBufferUsage.STORAGE) {
@@ -51,25 +76,8 @@ export function getGPU(renderer: WebGPURenderer) {
       };
     };
   }
-  function screen(label: string, fragment: string, bindings: readonly Binding[]) {
-    const module = device.createShaderModule({ label, code: fullscreen + fragment });
-    const pipeline = device.createRenderPipeline({
-      label, layout: 'auto', vertex: { module, entryPoint: 'vertex' },
-      fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
-    });
-    const bound = group(pipeline, bindings);
-    return (encoder: GPUCommandEncoder) => {
-      const pass = encoder.beginRenderPass({ colorAttachments: [{
-        view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store',
-      }] });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bound);
-      pass.draw(3);
-      pass.end();
-    };
-  }
   return {
-    context, device, format, buffer, uniform, texture, group, kernel, screen,
+    device, buffer, uniform, texture, group, kernel,
     dispose() {
       for (const resource of resources) resource.destroy();
       resources.length = 0;
@@ -79,7 +87,7 @@ export function getGPU(renderer: WebGPURenderer) {
 
 export type GPUContext = ReturnType<typeof getGPU>;
 
-const fullscreen = `
+export const fullscreen = `
 @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
   return vec4f(p * 2.0 - 1.0, 0.0, 1.0);

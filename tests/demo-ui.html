@@ -73,6 +73,14 @@ async function checkPage(demo) {
       check(button.ariaPressed === 'true' && presets.filter(b => b.ariaPressed === 'true').length === 1,
         '预设单选 ' + button.textContent);
     }
+    for (const button of doc.querySelectorAll('.lab-quick [data-toggle]')) {
+      const state = button.ariaPressed;
+      button.click();
+      await nextFrame();
+      check(button.ariaPressed !== state, '切换快捷操作 ' + button.textContent);
+      button.click();
+      check(button.ariaPressed === state, '还原快捷操作 ' + button.textContent);
+    }
     action('settings').click();
     action('defaults').click();
     check(presets.at(-1).ariaPressed === 'true', '恢复默认保留预设');

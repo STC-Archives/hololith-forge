@@ -492,6 +492,26 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'voxel-sculpt') {
+    return `
+      <div class="card-preview preview-voxel-sculpt" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="clay-room"><stop stop-color="#21595b"/><stop offset="1" stop-color="#081523"/></radialGradient>
+            <linearGradient id="clay-glaze" x2=".65" y2="1"><stop stop-color="#defbd7"/><stop offset=".3" stop-color="#6cd8ae"/><stop offset=".77" stop-color="#289f8d"/><stop offset="1" stop-color="#105865"/></linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#clay-room)"/>
+          <g stroke="#86f4e0" opacity=".4"><ellipse cx="172" cy="128" rx="105" ry="14"/><ellipse cx="172" cy="128" rx="93" ry="11"/></g>
+          <g transform="translate(172 71) rotate(-13)" stroke-linecap="round">
+            ${[0,120,240].map(v=>`<g transform="rotate(${v})"><path d="M-24 18C-34 -105 54 -50 5 -15L-28 9" stroke="#092f39" stroke-width="25"/><path d="M-24 18C-34 -105 54 -50 5 -15L-28 9" stroke="url(#clay-glaze)" stroke-width="20"/><path d="M-30 -2Q-30 -55 -6 -54" stroke="#c8ffe9" stroke-width="2" opacity=".68"/></g>`).join('')}
+          </g>
+          <g stroke="#b1fff2" transform="translate(221 76)"><circle r="17"/><circle r="13" stroke-dasharray="2 3"/><path d="M-25 0h11M14 0h11M0 -25v11M0 14v11"/></g>
+        </svg>
+        <span class="preview-stat">80³ · Marching Cubes</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

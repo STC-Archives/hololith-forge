@@ -81,6 +81,7 @@ export interface DemoDefinition {
     | 'radiance-cascades'
     | 'wind-tunnel'
     | 'walker'
+    | 'voxel-sculpt'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -379,6 +380,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 多足程序化 IK 机甲步行器',
     mount: lazyDemo(() => import('../pages/walkerPage')),
   },
+  {
+    id: 'voxel-sculpt',
+    path: '/voxel-sculpt',
+    number: '20',
+    title: 'GPU Marching Cubes 实时体素雕刻台',
+    subtitle: 'Marching Cubes',
+    description:
+      '给玉石增材、在铜壳开孔，或抚平月兔的轮廓。GPU 在笔刷下重建等值面，可切换三角网格查看拓扑。',
+    category: 'interactive',
+    tags: ['Marching Cubes', 'Prefix Sum', 'SDF'],
+    accent: '#81ead1',
+    previewVariant: 'voxel-sculpt',
+    pageTitle: 'Hololith Forge · GPU Marching Cubes 实时体素雕刻台',
+    mount: lazyDemo(() => import('../pages/voxelPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -388,7 +404,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: 'GPU Marching Cubes 实时体素雕刻台', category: 'interactive', note: '用笔刷在三维标量场中增减体积，在 GPU 上重建等值面。' },
   { title: 'Clustered 千灯神殿', category: 'interactive', note: '在穹顶与柱廊间漫游，检查视锥分簇与局部光源分配。' },
   { title: '广义相对论黑洞与吸积盘', category: 'shader', note: '沿弯曲的光线路径观察引力透镜、光子环与多普勒频移。' },
   { title: '高斯泼溅点云画廊', category: 'interactive', note: '候选实验 · 比较透明排序和各向异性高斯投影对细节的影响。' },

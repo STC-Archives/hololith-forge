@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>STC · GPU 数值检查</title>
+<pre id="result" role="status"></pre>
+<script type="module">
+import { createCompute } from '../src/gpu/device.ts';
+import { prefixSum } from '../src/gpu/prefixSum.ts';
+
+const result = document.querySelector('#result');
+const lengths = [1, 255, 256, 257, 65539];
+let device;
+try {
+  const adapter = await navigator.gpu.requestAdapter();
+  device = await adapter.requestDevice();
+  for (const n of lengths) {
+    const gpu = createCompute(device);
+    const input = Uint32Array.from({length:n}, (_,i)=>(37*i+7)%23);
+    const counts = gpu.buffer('counts',input.byteLength);
+    device.queue.writeBuffer(counts,0,input);
+    const scan = prefixSum(gpu,counts);
+    const out = gpu.buffer('test readback',input.byteLength+4,GPUBufferUsage.MAP_READ);
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    scan.dispatch(pass);
+    pass.end();
+    encoder.copyBufferToBuffer(scan.offsets,0,out,0,input.byteLength);
+    encoder.copyBufferToBuffer(scan.total,0,out,input.byteLength,4);
+    device.queue.submit([encoder.finish()]);
+    await out.mapAsync(GPUMapMode.READ);
+    const data = new Uint32Array(out.getMappedRange());
+    let sum = 0;
+    for (let i=0;i<=n;i++) {
+      if (data[i]!==sum) throw new Error(`长度 ${n}，第 ${i} 项应为 ${sum}，实际为 ${data[i]}`);
+      if (i<n) sum+=input[i];
+    }
+    out.unmap();
+    gpu.dispose();
+  }
+  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ');
+} catch (error) {
+  result.textContent = 'FAIL · ' + error.message;
+} finally {
+  device?.destroy();
+}
+</script>
+</html>
