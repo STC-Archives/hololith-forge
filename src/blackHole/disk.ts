@@ -1,8 +1,9 @@
 import { noise2D } from '../gpu/noise';
+import { cachedNoise } from '../gpu/noiseTable';
 import { constants } from './trace';
 import { sky } from './sky';
 
-export const renderDisk=constants+noise2D+sky+`
+const disk=constants+cachedNoise(5)+sky+`
 @group(0) @binding(1) var<storage,read> path:array<f32>;
 @group(0) @binding(2) var<storage,read> fate:array<vec2f>;
 @group(0) @binding(3) var hdr:texture_storage_2d<rgba16float,write>;
@@ -79,7 +80,18 @@ fn layer(pos:vec3f, r:f32, angularMomentum:f32, footprint:f32) -> vec4f {
   return vec4f(color*power,cutoff*clamp(.54+density*.65,0.0,1.0));
 }
 
-fn radiance(screen:vec2f) -> vec3f {
+// A single disk crossing can be shaded for any time from its radius,
+// azimuth, footprint, axial momentum and the unobscured HDR background.
+// Sky-only pixels stay in the HDR image. Retrace multiple crossings and
+// supersampled rim pixels to retain the full lensing and opacity model.
+const empty=0u;
+const retrace=1u;
+struct Ray {
+  light:vec3f,
+  record:vec4u,
+};
+fn radiance(screen:vec2f, remember:bool) -> Ray {
+  var record=vec4u(empty);
   let slope=screen*u.camera.w;
   let rho=max(length(slope),.0000001);
   let b=maxImpact()*rho*inverseSqrt(1.0+rho*rho);
@@ -104,38 +116,82 @@ fn radiance(screen:vec2f) -> vec3f {
     let node=radial*cos(first)+tangent*sin(first);
     for(var j=0u;j<5u;j++) {
       let phi=first+f32(j)*pi;
-      if (phi>=end.x || trans<.015) { break; }
+      if (phi>=end.x || (!remember && trans<.015)) { break; }
       let invR=mix(reciprocalRadius(i,phi),reciprocalRadius(i+1u,phi),f);
       if (invR<1.0/u.disk.x || invR>1.0/6.0) { continue; }
+      if (remember && record.x!=empty) {
+        record.x=retrace;
+        if (trans<.015) { break; }
+      }
       let delta=vec2f(radialSample(b+db,phi),radialSample(b,phi+dp))-invR;
       let span=length(delta)/(invR*invR);
-      let gas=layer(select(node,-node,(j&1u)==1u),1.0/invR,axial,span);
+      let pos=select(node,-node,(j&1u)==1u);
+      if (remember && record.x==empty) {
+        record.x=bitcast<u32>(1.0/invR);
+        record.y=pack2x16unorm(vec2f(atan2(pos.z,pos.x)/(2.0*pi)+.5,span*.4));
+      }
+      let gas=layer(pos,1.0/invR,axial,span);
       c+=gas.rgb*trans*gas.w;
       trans*=1.0-gas.w;
     }
   }
-  if (end.y>.5 && trans>.005 && u.effects.y>0.0) {
+  var background=vec3f(0);
+  if (end.y>.5 && (trans>.005 || (remember && record.x>retrace)) && u.effects.y>0.0) {
     let d=radial*cos(end.x)+tangent*sin(end.x);
-    c+=galaxy(d,b)*trans*u.effects.y;
+    background=galaxy(d,b)*u.effects.y;
+    if (trans>.005) { c+=background*trans; }
   }
-  return c;
+  if (remember && record.x>retrace) {
+    record.z=pack2x16float(background.rg);
+    record.w=pack2x16float(vec2f(background.b,axial));
+  }
+  return Ray(c,record);
 }
 
-@compute @workgroup_size(8,8)
-fn main(@builtin(global_invocation_id) id:vec3u) {
-  if (any(id.xy>=vec2u(u.frame.xy))) { return; }
-  let screen=(vec2f(id.xy)+.5-u.frame.xy*.5)*vec2f(2,-2)/u.frame.y;
+fn trace(p:vec2u, remember:bool) -> Ray {
+  let screen=(vec2f(p)+.5-u.frame.xy*.5)*vec2f(2,-2)/u.frame.y;
   let pixel=2.0/u.frame.y;
   let b=boundary()/maxImpact();
   let radius=b*inverseSqrt(1.0-b*b)/u.camera.w;
-  var light=vec3f(0);
-  // Supersample the narrow bundle of higher-order images at the shadow rim.
   if (abs(length(screen)-radius)<max(3.0*pixel,.061*radius)) {
     let offset=vec2f(.25,-.25)*pixel;
-    light=.25*(radiance(screen+offset)+radiance(screen-offset)
-      +radiance(screen+offset.xx)+radiance(screen-offset.xx));
+    let light=.25*(radiance(screen+offset,false).light+radiance(screen-offset,false).light
+      +radiance(screen+offset.xx,false).light+radiance(screen-offset.xx,false).light);
+    return Ray(light,vec4u(retrace));
+  }
+  return radiance(screen,remember);
+}
+`;
+
+export const renderDisk=disk+`
+@group(0) @binding(4) var records:texture_storage_2d<rgba32uint,write>;
+@compute @workgroup_size(8,8)
+fn main(@builtin(global_invocation_id) id:vec3u) {
+  if (any(id.xy>=vec2u(u.frame.xy))) { return; }
+  let remember=u.effects.w>.5;
+  let ray=trace(id.xy,remember);
+  textureStore(hdr,id.xy,vec4f(ray.light,1));
+  if (remember) { textureStore(records,id.xy,ray.record); }
+}
+`;
+
+export const updateDisk=disk+`
+@group(0) @binding(4) var records:texture_2d<u32>;
+@compute @workgroup_size(8,8)
+fn main(@builtin(global_invocation_id) id:vec3u) {
+  if (any(id.xy>=vec2u(u.frame.xy))) { return; }
+  let record=textureLoad(records,id.xy,0);
+  if (record.x==empty) { return; }
+  var light:vec3f;
+  if (record.x==retrace) {
+    light=trace(id.xy,false).light;
   } else {
-    light=radiance(screen);
+    let p=unpack2x16unorm(record.y);
+    let phi=(p.x-.5)*(2.0*pi);
+    let data=unpack2x16float(record.w);
+    let gas=layer(vec3f(cos(phi),0,sin(phi)),bitcast<f32>(record.x),data.y,p.y*2.5);
+    light=gas.rgb*gas.w;
+    if (gas.w<.995) { light+=vec3f(unpack2x16float(record.z),data.x)*(1.0-gas.w); }
   }
   textureStore(hdr,id.xy,vec4f(light,1));
 }

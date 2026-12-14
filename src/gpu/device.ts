@@ -12,24 +12,29 @@ export function getGPU(renderer: WebGPURenderer) {
   const { device, format } = config;
   const resources = createCompute(device);
   const { group } = resources;
-  function screen(label: string, fragment: string, bindings: readonly Binding[]) {
+  function screenPipeline(label: string, fragment: string) {
     const module = device.createShaderModule({ label, code: fullscreen + fragment });
     const pipeline = device.createRenderPipeline({
       label, layout: 'auto', vertex: { module, entryPoint: 'vertex' },
       fragment: { module, entryPoint: 'fragment', targets: [{ format }] },
     });
-    const bound = group(pipeline, bindings);
-    return (encoder: GPUCommandEncoder) => {
-      const pass = encoder.beginRenderPass({ colorAttachments: [{
-        view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store',
-      }] });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bound);
-      pass.draw(3);
-      pass.end();
+    return (bindings: readonly Binding[]) => {
+      const bound = group(pipeline, bindings);
+      return (encoder: GPUCommandEncoder) => {
+        const pass = encoder.beginRenderPass({ colorAttachments: [{
+          view: context.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store',
+        }] });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bound);
+        pass.draw(3);
+        pass.end();
+      };
     };
   }
-  return { ...resources, context, format, screen };
+  function screen(label: string, fragment: string, bindings: readonly Binding[]) {
+    return screenPipeline(label, fragment)(bindings);
+  }
+  return { ...resources, context, format, screen, screenPipeline };
 }
 
 export type ComputeContext = ReturnType<typeof createCompute>;

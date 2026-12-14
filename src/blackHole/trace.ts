@@ -12,7 +12,7 @@ struct Viewer {
   camera: vec4f, // radius, elevation, azimuth, tan(vertical fov / 2)
   frame: vec4f,  // image size, time, lensing
   disk: vec4f,   // outer edge, power, frequency shift, color mapping
-  effects: vec4f,// bloom, stars, disk visibility, reserved
+  effects: vec4f,// bloom, stars, disk visibility, ray caching
 };
 @group(0) @binding(0) var<uniform> u:Viewer;
 fn maxImpact() -> f32 { return u.camera.x*inverseSqrt(1.0-2.0*u.frame.w/u.camera.x); }

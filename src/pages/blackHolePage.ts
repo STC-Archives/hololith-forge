@@ -1,9 +1,10 @@
 import { defineDemo } from '../ui/demoPage';
 import { getGPU, type Dispatch } from '../gpu/device';
+import { noiseTable } from '../gpu/noiseTable';
 import { bloom } from '../gpu/bloom';
 import { shadowAngle } from '../blackHole/orbit';
 import { rayTable } from '../blackHole/trace';
-import { renderDisk, finish } from '../blackHole/disk';
+import { renderDisk, updateDisk, finish } from '../blackHole/disk';
 
 const presets={
   amber:{elevation:5.8,distance:36,outer:20,power:1.58,glare:.31,palette:0,fov:38},
@@ -25,11 +26,17 @@ export default defineDemo({
   const canvas=renderer.domElement;
   const gpu=getGPU(renderer);
   const settings=gpu.uniform('static observer',Array(16).fill(0));
+  const noise=noiseTable(gpu);
   const orbits=rayTable(gpu,settings);
   const shade=gpu.kernel('bent rays and disk intersections',renderDisk);
+  const animateDisk=gpu.kernel('advect cached disk intersections',updateDisk);
+  const tonemap=gpu.screenPipeline('disk tonemapping',finish);
   const glow=bloom(gpu);
+  const data=new Float32Array(16);
+  let records:GPUTexture | undefined;
+  let cached=false, cacheable=false;
   let images:ReturnType<typeof glow> | undefined;
-  let sample:Dispatch, present:ReturnType<typeof gpu.screen>;
+  let sample:Dispatch, update:Dispatch, present:ReturnType<typeof gpu.screen>;
   let clock=0, lastDistance=0, lastCurve=false;
   const radians=Math.PI/180;
   function status() {
@@ -38,12 +45,14 @@ export default defineDemo({
     ui.caption.textContent=`${params.distance} M · 阴影直径 ${size}°`;
   }
   function reset() {
+    cached=false;
     const {elevation,fov,distance}=presets[params.preset];
     Object.assign(params,{azimuth:0,elevation,distance,fov});
     status();
   }
   const fields=ui.panel.bind(params,key=>{
     if (key==='preset') Object.assign(params,defaults(params.preset));
+    if (!['palette','power','shift','speed','glare'].includes(key)) cached=false;
     status();
   });
   fields.presets('preset','吸积盘观测',[
@@ -68,6 +77,7 @@ export default defineDemo({
     return Math.hypot(a.x-b.x,a.y-b.y);
   }
   function zoom(factor:number) {
+    cached=false;
     params.fov=Math.min(69,Math.max(18,params.fov*factor));
     ui.panel.refresh();
   }
@@ -90,6 +100,7 @@ export default defineDemo({
       if (before>3 && span()>3) zoom(before/span());
       return;
     }
+    cached=false;
     params.azimuth-=(e.clientX-p.x)*Math.PI/canvas.clientWidth;
     params.elevation=Math.max(1,Math.min(89,params.elevation+(e.clientY-p.y)*100/canvas.clientHeight));
     p.x=e.clientX;
@@ -109,6 +120,7 @@ export default defineDemo({
   return {
     reset,
     defaults() {
+      cached=false;
       Object.assign(params,defaults(params.preset));
       status();
     },
@@ -116,33 +128,53 @@ export default defineDemo({
       const {width,height}=canvas;
       images?.dispose();
       images=glow(width,height);
-      sample=shade([settings,orbits.path,orbits.fate,images.source],Math.ceil(width/8),Math.ceil(height/8));
-      present=gpu.screen('disk tonemapping',finish,[settings,images.source,images.glow,images.linear]);
+      records?.destroy();
+      // Limit auxiliary storage to 96 MiB, even on very large displays.
+      cacheable=width*height*16<=96*1024*1024;
+      cached=false;
+      records=gpu.device.createTexture({
+        label:'stationary disk intersections',size:cacheable?[width,height]:[1,1],format:'rgba32uint',
+        usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING,
+      });
+      const bindings=[settings,orbits.path,orbits.fate,images.source,records,noise.texture,noise.sampler];
+      const x=Math.ceil(width/8),y=Math.ceil(height/8);
+      sample=shade(bindings,x,y);
+      update=animateDisk(bindings,x,y);
+      present=tonemap([settings,images.source,images.glow,images.linear]);
     },
-    render(dt) {
+    animate:()=>params.disk && params.speed>0,
+    render(dt,dirty) {
       clock+=dt*params.speed*7;
       const {width,height}=canvas;
       const fov=Math.tan(.5*params.fov*radians)*Math.max(1,height*.99/width);
-      gpu.device.queue.writeBuffer(settings,0,new Float32Array([
+      // While sliders or a zoom gesture invalidate the camera every frame,
+      // avoid writing a full hit texture that will never be used.
+      const remember=cacheable && !pointers.size && params.disk && (cached || !dirty || lastDistance===0);
+      data.set([
         params.distance,params.elevation*radians,params.azimuth,fov,
         width,height,clock,+params.curved,
         params.outer,params.power,+params.shift,params.palette,
-        params.glare,params.stars,+params.disk,0,
-      ]));
+        params.glare,params.stars,+params.disk,+remember,
+      ]);
+      gpu.device.queue.writeBuffer(settings,0,data);
       const encoder=gpu.device.createCommandEncoder();
       const pass=encoder.beginComputePass();
+      noise.prepare(pass);
       if (lastDistance!==params.distance || lastCurve!==params.curved) {
         orbits.dispatch(pass);
         lastDistance=params.distance;
         lastCurve=params.curved;
       }
-      sample(pass);
+      if (cached) update(pass);
+      else sample(pass);
+      cached=remember;
       if (params.glare>0) images!.dispatch(pass);
       pass.end();
       present(encoder);
       gpu.device.queue.submit([encoder.finish()]);
     },
     dispose() {
+      records?.destroy();
       images?.dispose();
       gpu.dispose();
     },
