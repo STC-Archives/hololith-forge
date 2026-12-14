@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { attribute } from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COXA, FEMUR, TIBIA, type Rig } from './gait';
@@ -7,35 +8,35 @@ const Y = new THREE.Vector3(0,1,0);
 const HALF_PI = Math.PI/2;
 
 /** All rigid parts of a joint move with its frame. Batch the repeated
- * castings, braces, bolts and lenses by geometry and finish. */
+ * castings, braces, bolts and lenses by geometry and lighting model. */
 export function createRobot(scene: THREE.Scene, rig: Rig) {
-  const paint = (color:string,metalness=0.36,roughness=0.34) =>
-    new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const paint = (color:string,metalness=0.36,roughness=0.34,gain=0) => ({
+    color:new THREE.Color(color).multiplyScalar(gain || 1),metalness,roughness,lit:gain===0,
+  });
   const porcelain = paint('#ece6d4'), graphite = paint('#293442',0.7), orange = paint('#fc6417',0.46);
   const rubber = paint('#10131a',0.12,0.78), chrome = paint('#cbd6e2',0.95,0.21);
   const brass = paint('#eda738',0.72,0.28);
-  const light = new THREE.MeshBasicMaterial({ color: new THREE.Color('#02e7ff').multiplyScalar(2.2) });
-  const signal = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff672d').multiplyScalar(3) });
+  const light = paint('#02e7ff',0,0,2.2), signal = paint('#ff672d',0,0,3);
   const source = new RoundedBoxGeometry(1,1,1,2,0.115);
   const block = mergeVertices(source);
   source.dispose();
   const pipe = new THREE.CylinderGeometry(1,1,1,20);
   const ball = new THREE.SphereGeometry(1,16,12);
-  type Finish = THREE.Material;
-  type Part = { frame: THREE.Object3D; transform: THREE.Matrix4 };
-  const batches = new Map<string,{geo:THREE.BufferGeometry; mat:Finish; parts:Part[]}>();
+  type Finish = ReturnType<typeof paint>;
+  type Part = { frame: THREE.Object3D; transform: THREE.Matrix4; finish:Finish };
+  const batches = new Map<string,{geo:THREE.BufferGeometry; lit:boolean; parts:Part[]}>();
   const frames = new THREE.Group();
   const frame = (parent: THREE.Group = frames) => {
     const f = new THREE.Group(); parent.add(f); return f;
   };
   function part(f: THREE.Group, geo: THREE.BufferGeometry, mat: Finish, x:number,y:number,z:number,
     sx:number,sy:number,sz:number,rx=0,ry=0,rz=0) {
-    const key = geo.uuid+mat.uuid;
-    if (!batches.has(key)) batches.set(key,{geo,mat,parts:[]});
+    const key = geo.uuid+mat.lit;
+    if (!batches.has(key)) batches.set(key,{geo,lit:mat.lit,parts:[]});
     const transform = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz));
     transform.scale(new THREE.Vector3(sx,sy,sz));
     transform.setPosition(x,y,z);
-    batches.get(key)!.parts.push({frame:f,transform});
+    batches.get(key)!.parts.push({frame:f,transform,finish:mat});
   }
   const box = (f:THREE.Group,m:Finish,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>
     part(f,block,m,x,y,z,w,h,d,rx,ry,rz);
@@ -141,8 +142,21 @@ export function createRobot(scene: THREE.Scene, rig: Rig) {
     return {coxa,femur,shin,foot};
   });
 
-  const meshes = Array.from(batches.values(), ({geo,mat,parts}) => {
-    const mesh = new THREE.InstancedMesh(geo,mat,parts.length);
+  // Each solid shape has one batch. These static per-instance values
+  // avoid resubmitting a mesh for each alloy in both the sun and main pass.
+  const solid = new THREE.MeshStandardNodeMaterial();
+  const finish = attribute('finish', 'vec2');
+  solid.metalnessNode = finish.x;
+  solid.roughnessNode = finish.y;
+  const luminous = new THREE.MeshBasicMaterial();
+  const meshes = Array.from(batches.values(), ({geo,lit,parts}) => {
+    const mesh = new THREE.InstancedMesh(geo,lit ? solid : luminous,parts.length);
+    parts.forEach(({finish},i)=>mesh.setColorAt(i,finish.color));
+    if (lit) {
+      const values = new THREE.InstancedBufferAttribute(new Float32Array(parts.length*2),2);
+      parts.forEach(({finish},i)=>values.setXY(i,finish.metalness,finish.roughness));
+      geo.setAttribute('finish',values);
+    }
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -217,7 +231,7 @@ export function createRobot(scene: THREE.Scene, rig: Rig) {
     },
     dispose() {
       for (const {mesh} of meshes) mesh.dispose();
-      for (const res of [block,pipe,ball,porcelain,graphite,orange,rubber,chrome,brass,light,signal,
+      for (const res of [block,pipe,ball,solid,luminous,
         links,links.geometry,links.material,joints,joints.geometry,joints.material]) res.dispose();
     },
   };

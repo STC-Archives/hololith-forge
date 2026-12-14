@@ -41,11 +41,13 @@ export default defineDemo({
   const sun = new THREE.DirectionalLight('#ffefdc',2.54);
   sun.position.set(6.4,9,4.3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048,2048);
+  // Keep the original world-space filter radius (3 / 2048) while
+  // reducing the sun's depth attachment and its raster cost.
+  sun.shadow.mapSize.set(1536,1536);
   sun.shadow.camera = new THREE.OrthographicCamera(-6,6,6,-6,.1,30);
   sun.shadow.bias = -.0003;
   sun.shadow.normalBias = .014;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 2.25;
   const rim = new THREE.DirectionalLight('#a1e3ff',2);
   rim.position.set(-4,4,-5);
   scene.add(sun,rim);
@@ -118,13 +120,14 @@ export default defineDemo({
     }
   },{signal});
 
+  const key = (k:string)=>Number(keys.has(k));
+  let lastSpeed=-1, lastDistance=-1, lastSupport=-1;
   return {
     defaults() {
       Object.assign(params,defaults(params.terrain));
       park();
     },
     render(dt) {
-      const key = (k:string)=>Number(keys.has(k));
       let turn = (key('KeyA')-key('KeyD'))*1.15;
       let speed = params.speed*(key('KeyW')-key('KeyS'));
       if (params.autoWalk) {
@@ -151,10 +154,19 @@ export default defineDemo({
       }
       terrain.update(rig);
       robot.update(ui.time.value,params.debug);
-      const status = `${Math.abs(speed).toFixed(2)} m/s`;
-      const caption = `${rig.legs.filter(l=>l.swing<0).length} 足支撑 · ${odometer.toFixed(1)} m`;
-      if (ui.metric.textContent!==status) ui.metric.textContent = status;
-      if (ui.caption.textContent!==caption) ui.caption.textContent = caption;
+      const velocity=Math.abs(speed);
+      if (velocity!==lastSpeed) {
+        ui.metric.textContent = `${velocity.toFixed(2)} m/s`;
+        lastSpeed=velocity;
+      }
+      const distance=Math.round(odometer*10);
+      let support=0;
+      for (const leg of rig.legs) if (leg.swing<0) support++;
+      if (support!==lastSupport || distance!==lastDistance) {
+        ui.caption.textContent = `${support} 足支撑 · ${(distance/10).toFixed(1)} m`;
+        lastSupport=support;
+        lastDistance=distance;
+      }
       renderer.render(scene,camera);
     },
     dispose() {

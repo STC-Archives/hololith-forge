@@ -5,6 +5,7 @@ export type Gait = 'tripod' | 'ripple';
 export const COXA = 0.38, FEMUR = 1.08, TIBIA = 1.59;
 const up = new Vector3(0,1,0);
 const toe = 0.095;
+const axis = new Vector3(), bend = new Vector3();
 
 export function ground(x: number, z: number, terrain: Terrain) {
   if (terrain === 'deck') return 0.43 * MathUtils.smoothstep(Math.cos(z*0.83), -0.45, 0.78);
@@ -16,14 +17,14 @@ export function ground(x: number, z: number, terrain: Terrain) {
 /** Solve in the vertical plane through the coxa and foot. Clamp targets
  * outside the annulus before the cosine rule, preserving both bone lengths. */
 export function solveLeg(pivot: Vector3, goal: Vector3, knee: Vector3, ankle: Vector3) {
-  const axis = new Vector3().subVectors(goal,pivot);
+  axis.subVectors(goal,pivot);
   const length = axis.length();
   if (length < 1e-7) axis.set(0,-1,0);
   else axis.divideScalar(length);
   const d = MathUtils.clamp(length, TIBIA-FEMUR+1e-6, TIBIA+FEMUR-1e-6);
   const along = (FEMUR*FEMUR - TIBIA*TIBIA + d*d)/(2*d);
   const rise = Math.sqrt(Math.max(0,FEMUR*FEMUR - along*along));
-  const bend = new Vector3().copy(up).addScaledVector(axis,-axis.y);
+  bend.copy(up).addScaledVector(axis,-axis.y);
   if (bend.lengthSq()<1e-10) bend.set(1,0,0);
   knee.copy(pivot).addScaledVector(axis,along).addScaledVector(bend.normalize(),rise);
   ankle.copy(pivot).addScaledVector(axis,d);
@@ -104,8 +105,9 @@ export function createRig() {
       }
     }
     const h = 1.2;
-    elevation = (height(x+h,z)+height(x-h,z)+height(x,z+h)+height(x,z-h))*0.25;
-    normal.set(height(x-h,z)-height(x+h,z),2*h,height(x,z-h)-height(x,z+h)).normalize();
+    const right=height(x+h,z), left=height(x-h,z), front=height(x,z+h), back=height(x,z-h);
+    elevation = (right+left+front+back)*0.25;
+    normal.set(left-right,2*h,back-front).normalize();
     tilt.setFromUnitVectors(up,normal);
     rotation.setFromAxisAngle(up,yaw).premultiply(tilt);
     body.set(x,elevation+clearance+(moving ? 0.033*Math.cos(phase*4*Math.PI) : 0),z);
