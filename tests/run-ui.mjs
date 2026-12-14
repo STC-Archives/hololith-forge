@@ -28,6 +28,20 @@ try {
     console.log(report);
     if (errors.length || !report.startsWith('PASS')) throw new Error([report, ...errors.slice(0, 5)].join('\n'));
   }
+  // Verify the meter uses a live render loop, survives a reload and
+  // stays independent of text entry and scene playback.
+  await page.goto(url);
+  const fps = page.locator('[data-action="fps"]');
+  const meter = page.locator('#frame-rate');
+  await fps.click();
+  await page.locator('#home-search-input').press('p');
+  if (!await meter.isVisible()) throw new Error('搜索框输入触发了 FPS 快捷键');
+  await page.reload();
+  await page.waitForFunction(() => /[1-9]\d* FPS · [\d.]+ ms/.test(document.querySelector('#frame-rate')?.textContent));
+  if (!await meter.isVisible()) throw new Error('刷新后丢失 FPS 偏好');
+  await fps.click();
+  console.log('PASS · FPS 数值、键盘焦点和偏好记忆');
+
   // Exercise a real pen contact, including pointer capture and GPU readback.
   await page.goto(url + 'voxel-sculpt');
   await page.locator('[data-choice="rabbit"]').click();

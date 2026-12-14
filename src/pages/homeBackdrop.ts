@@ -27,7 +27,7 @@ export interface HomeBackdropHandle {
  * 仅使用单个全屏 Plane + TSL 程序化等高线/流光着色器，极低开销且自带图形学质感。
  */
 export async function mountHomeBackdrop(
-  container: HTMLElement,
+  container: HTMLElement, onFrame: (now: number) => void,
 ): Promise<HomeBackdropHandle> {
   let disposed = false;
 
@@ -117,10 +117,11 @@ export async function mountHomeBackdrop(
   window.addEventListener('resize', onResize);
 
   renderer.setAnimationLoop(() => {
-    if (disposed) return;
+    if (disposed || document.hidden) return;
     smoothPointer.lerp(targetPointer, 0.06);
     uPointer.value.copy(smoothPointer);
     renderer.render(scene, camera);
+    onFrame(performance.now());
   });
 
   return {

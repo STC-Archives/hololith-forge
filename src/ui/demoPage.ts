@@ -27,6 +27,8 @@ interface Scene {
   resize?: (width: number, height: number) => void;
   reset?: () => void;
   pause?: (paused: boolean) => void;
+  /** Static scenes can skip GPU work until an input or camera change. */
+  animate?: () => boolean;
 }
 
 class DemoStage {
@@ -79,20 +81,17 @@ class DemoStage {
     const camera = controls?.object;
     const baseFov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 0;
     const damping = controls?.enableDamping ?? false;
-    const stats = this.view.querySelector<HTMLElement>('.lab-fps')!;
     const loading = this.view.querySelector<HTMLElement>('.lab-loading')!;
     const host = this.view.querySelector<HTMLElement>('.stage-canvas')!;
-    let last = performance.now(), measure = last, frames = 0;
+    let last = performance.now();
 
-    this.tools = bindToolbar(this.view, {
+    const tools = this.tools = bindToolbar(this.view, {
       onPause: paused => {
         if (controls) {
           controls.autoRotate = false;
           controls.enableDamping = !paused && damping;
         }
-        last = measure = performance.now();
-        frames = 0;
-        stats.textContent = paused ? '已暂停' : '… FPS';
+        last = performance.now();
         scene.pause?.(paused);
         this.invalidate();
       },
@@ -112,8 +111,16 @@ class DemoStage {
     });
     this.panel.refresh();
 
+    let previousW = 0, previousH = 0, previousRatio = 0;
     const resize = () => {
       const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+      const ratio = Math.min(devicePixelRatio, options.pixelRatio ?? 2);
+      // ResizeObserver also delivers the initial size. Reallocating the
+      // same framebuffer here would repeat resource creation and warm-up.
+      if (w === previousW && h === previousH && ratio === previousRatio) return;
+      previousW = w;
+      previousH = h;
+      previousRatio = ratio;
       if (camera instanceof THREE.PerspectiveCamera) {
         camera.aspect = w / h;
         // Preserve a minimum horizontal field on narrow screens without
@@ -122,8 +129,7 @@ class DemoStage {
         camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * scale));
         camera.updateProjectionMatrix();
       }
-      renderer.setPixelRatio(Math.min(devicePixelRatio, options.pixelRatio ?? 2));
-      renderer.setSize(w, h);
+      renderer.setDrawingBufferSize(w, h, ratio);
       scene.resize?.(w, h);
       this.invalidate();
     };
@@ -135,28 +141,21 @@ class DemoStage {
       const now = performance.now();
       const delta = Math.min((now - last) / 1000, 0.066);
       last = now;
-      if (document.hidden) {
-        frames = 0;
-        measure = now;
-        return;
-      }
+      if (document.hidden) return;
       if (controls?.enabled) {
         controls.autoRotate = !this.paused && Boolean(this.motion?.autoRotate);
         controls.update(delta);
       }
-      if (this.paused && !this.dirty) return;
+      if (!this.dirty && (this.paused || (scene.animate && !scene.animate()))) {
+        tools.frame(now, false);
+        return;
+      }
       const dt = this.paused ? 0 : delta;
       this.time.value += dt;
       this.dirty = false;
       scene.render(dt);
       if (!loading.hidden) loading.hidden = true;
-      frames++;
-      const elapsed = now - measure;
-      if (elapsed >= 600) {
-        if (!this.paused) stats.textContent = `${Math.round(frames * 1000 / elapsed)} FPS · ${(elapsed / frames).toFixed(1)} ms`;
-        measure = now;
-        frames = 0;
-      }
+      tools.frame(now);
     };
     renderer.onDeviceLost = () => {
       if (!this.view.isConnected) return;
@@ -199,7 +198,7 @@ export function defineDemo(
       <aside id="lab-settings" class="lab-glass" aria-label="${options.settings}" hidden>
         <div class="lab-heading"><h2>${options.settings}</h2><button type="button" data-action="defaults">恢复默认</button></div>
         <div class="lab-fields"></div>
-        <div class="lab-stats"><span class="lab-backend"></span><span class="lab-fps"></span></div>
+        <div class="lab-stats"><span class="lab-backend"></span><span class="lab-fps" data-frame-stats></span></div>
       </aside>
       <div class="lab-metric"><strong></strong><span></span></div>
       <section class="lab-presets lab-glass" aria-label="快捷操作"></section>

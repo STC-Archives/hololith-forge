@@ -4,6 +4,7 @@ import {
   UPCOMING_IDEAS,
   type DemoCategory,
 } from '../demos/registry';
+import { bindFrameMeter, fpsButton, fpsReadout } from '../ui/fps';
 import { renderPreviewArtwork } from '../demos/previews';
 import type { PageInstance } from '../router/createRouter';
 import { mountHomeBackdrop, type HomeBackdropHandle } from './homeBackdrop';
@@ -17,6 +18,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
         <header class="home-hero">
           <div class="hero-meta-row">
             <span class="badge" id="home-gpu-badge">COGITATOR INIT</span>
+            ${fpsButton}${fpsReadout}
             <a
               class="hero-stack-tag"
               href="https://github.com/STC-Archives/hololith-forge"
@@ -208,7 +210,9 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
 
   // --- 3. 挂载轻量 WebGPU + TSL 地形等高线氛围背景 ---
   gpuBadgeEl.textContent = 'COGITATOR INIT…';
-  mountHomeBackdrop(backdropHost)
+  const events = new AbortController();
+  const meter = bindFrameMeter(root, events.signal);
+  mountHomeBackdrop(backdropHost, meter.frame)
     .then((handle) => {
       if (disposed) {
         handle.dispose();
@@ -223,11 +227,13 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
     .catch((err) => {
       console.warn('Home backdrop initialization skipped:', err);
       gpuBadgeEl.textContent = 'READY';
+      meter.frame(performance.now(), false);
     });
 
   return {
     dispose: () => {
       disposed = true;
+      events.abort();
       searchInput.removeEventListener('input', onSearch);
       backdrop?.dispose();
       backdrop = null;

@@ -41,7 +41,7 @@ export async function mountInkLandscapePage(
         <label><input type="checkbox" data-param="boatDrift" checked>孤舟缓行</label>
         <label><input type="checkbox" data-param="autoOrbit">自动巡游</label>
       </div>
-      <div class="ink-stats"><span id="ink-backend"></span><span id="ink-performance"></span></div>
+      <div class="ink-stats"><span id="ink-backend"></span><span id="ink-performance" data-frame-stats></span></div>
     </aside>
     <section class="ink-palettes" aria-label="水墨画风切换">
       ${Object.entries(INK_PALETTES).map(([theme, pal]) =>
@@ -125,7 +125,6 @@ export async function mountInkLandscapePage(
 
   const controlsUI = view.querySelectorAll<HTMLInputElement>('input[data-param]');
   const themes = view.querySelectorAll<HTMLButtonElement>('[data-ink-theme]');
-  const stats = get('#ink-performance');
   let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function applyAll(syncChromeTheme = true) {
     world.syncParams(params);
@@ -204,7 +203,6 @@ export async function mountInkLandscapePage(
     onPause(value) {
       paused = value;
       dirty = true;
-      stats.textContent = value ? '已暂停' : '… FPS';
     },
     onDefaults() {
       Object.assign(params, DEFAULT_INK_PARAMS, { theme: params.theme });
@@ -223,12 +221,11 @@ export async function mountInkLandscapePage(
   applyAll();
 
   let last = performance.now();
-  let metricTime = last, frames = 0, tour = 0;
+  let tour = 0;
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     if (document.hidden) {
-      last = metricTime = now;
-      frames = 0;
+      last = now;
       return;
     }
     const dt = Math.min((now - last) / 1000, 0.066);
@@ -272,13 +269,7 @@ export async function mountInkLandscapePage(
         post.render();
       }
       dirty = false;
-      frames++;
-    }
-    const elapsed = now - metricTime;
-    if (elapsed >= 650) {
-      stats.textContent = paused ? '已暂停' : `${Math.round(frames * 1000 / elapsed)} FPS · ${(elapsed / frames).toFixed(1)} ms`;
-      metricTime = now;
-      frames = 0;
+      tools.frame(now);
     }
   });
   return {

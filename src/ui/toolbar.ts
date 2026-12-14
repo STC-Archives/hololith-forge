@@ -1,4 +1,5 @@
 import type { DemoDefinition } from '../demos/registry';
+import { bindFrameMeter, fpsButton, fpsReadout } from './fps';
 import { icon, type IconName } from './icons';
 
 type DirectoryEntry = Pick<DemoDefinition, 'number' | 'path' | 'title'>;
@@ -15,9 +16,11 @@ export function toolbar(
       ${tool('pause', '暂停', 'aria-keyshortcuts="Space"')}
       ${tool('reset', resetLabel)}
       ${tool('settings', panelTitle, `aria-controls="${prefix}-settings" aria-expanded="false"`)}
+      ${fpsButton}
       ${tool('index', '实验目录', `popovertarget="${prefix}-directory" aria-controls="${prefix}-directory" aria-expanded="false"`)}
       ${tool('hide', '沉浸观赏', 'aria-keyshortcuts="H"')}
     </div>
+    ${fpsReadout}
     <nav id="${prefix}-directory" class="${glass}" popover aria-label="实验目录">
       ${demos.map(d => `<a href="${d.path}" data-route="${d.path}" ${d.path === current ? 'aria-current="page"' : ''}>
         <span>${d.number}</span>${d.title}</a>`).join('')}
@@ -38,6 +41,7 @@ export function bindToolbar(view: HTMLElement, options: ToolbarOptions) {
   const canvas = view.querySelector<HTMLElement>('.stage-canvas')!;
   const listeners = new AbortController();
   const { signal } = listeners;
+  const meter = bindFrameMeter(view, signal);
   let paused = false;
 
   function setIcon(button: HTMLButtonElement, name: IconName, title: string) {
@@ -47,6 +51,7 @@ export function bindToolbar(view: HTMLElement, options: ToolbarOptions) {
   }
   function setPaused(value: boolean) {
     paused = value;
+    meter.pause(value);
     setIcon(pause, value ? 'play' : 'pause', value ? '继续模拟' : '暂停模拟');
     options.onPause(value);
   }
@@ -102,6 +107,7 @@ export function bindToolbar(view: HTMLElement, options: ToolbarOptions) {
   return {
     get paused() { return paused; },
     setPaused,
+    frame: meter.frame,
     dispose() { listeners.abort(); },
   };
 }

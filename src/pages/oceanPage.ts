@@ -64,7 +64,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
   let dirty = true, paused = reduced.matches;
   let transition = 0;
   let move: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number } | null = null;
-  let last = performance.now(), metricTime = last, frames = 0;
+  let last = performance.now();
   const inputs = sliders.map(([key, , , , step, unit]) => {
     const input = get<HTMLInputElement>(`[data-param="${key}"]`);
     const output = input.nextElementSibling as HTMLOutputElement;
@@ -77,7 +77,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
       output.value = target[key].toFixed(step === 1 ? 0 : step === 0.1 ? 1 : 2) + unit;
     };
   });
-  const fps = get('#sea-fps'), needle = get('#sea-needle');
+  const needle = get('#sea-needle');
   const scale = get('#sea-height-scale');
   function syncScale() {
     const limit = heightRange(params.speed).toFixed(2);
@@ -112,9 +112,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
       if (!scale.hidden) syncScale();
       dirty = true;
     }
-    frames = 0;
-    metricTime = last = performance.now();
-    fps.textContent = paused ? '已暂停' : '… FPS';
+    last = performance.now();
   }
   function flyTo(destination: THREE.Vector3) {
     controls.enableDamping = false;
@@ -152,11 +150,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     const now = performance.now();
     const delta = Math.min((now - last) * 0.001, 0.066);
     last = now;
-    if (document.hidden) {
-      metricTime = now;
-      frames = 0;
-      return;
-    }
+    if (document.hidden) return;
     const blend = transition > delta ? 1 - Math.exp(-delta * 6) : 1;
     if (transition > 0) {
       transition = Math.max(0, transition - delta);
@@ -188,12 +182,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     world.render(camera, key, params, paused ? 0 : delta * params.rate, blend);
     if (!status.hidden) status.hidden = true;
     dirty = false;
-    frames++;
-    if (now - metricTime >= 600) {
-      if (!paused) fps.textContent = Math.round(frames * 1000 / (now - metricTime)) + ' FPS';
-      metricTime = now;
-      frames = 0;
-    }
+    tools.frame(now);
   };
   const onDeviceLost = renderer.onDeviceLost.bind(renderer);
   renderer.onDeviceLost = info => {

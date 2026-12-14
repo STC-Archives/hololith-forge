@@ -28,7 +28,7 @@ export function oceanInterface(demos: readonly DemoDefinition[]) {
           `<button data-layer="${i}" aria-pressed="${i === 0}">${label}</button>`).join('')}
       </div>
       <div id="sea-height-scale" hidden><span></span><span>海平面</span><span></span></div>
-      <div class="sea-stats"><span id="sea-backend"></span><span id="sea-fps"></span></div>
+      <div class="sea-stats"><span id="sea-backend"></span><span id="sea-fps" data-frame-stats></span></div>
     </aside>
     <section class="sea-weather sea-glass" aria-label="海况预设">
       ${(Object.keys(WEATHER) as WeatherKey[]).map(key => `

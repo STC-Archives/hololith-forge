@@ -1,0 +1,63 @@
+/* Share a fixed-width button with the three existing toolbar themes. */
+[data-action="fps"][aria-pressed] {
+  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: -.03em;
+  padding: 0;
+}
+button[data-action="fps"][aria-pressed="true"] {
+  background: var(--ink-active, var(--light, #a4eee7));
+  color: var(--ink-contrast, #081522);
+}
+.fps-meter {
+  display: block;
+  position: fixed;
+  top: calc(var(--top, var(--ink-pad, var(--pad))) + 54px);
+  left: var(--left, var(--ink-pad, var(--pad)));
+  z-index: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--ink-line, rgb(235 247 255 / 22%));
+  border-radius: 9px;
+  background: var(--ink-panel, rgb(4 12 25 / 80%));
+  color: var(--ink-ui, #f7fafd);
+  font: 600 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.fps-meter[hidden], .immersive .fps-meter { display: none; }
+.home-hero [data-action="fps"] {
+  width: 44px;
+  height: 27px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  cursor: pointer;
+}
+.home-hero .fps-meter { position: static; padding-block: 4px; }
+@media (max-width: 540px) {
+  .fps-meter {
+    top: calc(var(--top, var(--ink-pad, var(--pad))) + 45px);
+    font-size: 11px;
+  }
+  .fps-meter:has(~ nav:popover-open) { display: none; }
+  /* Reserve one row for live readings while tuning on a phone. */
+  .fps-meter:not([hidden]) ~ :is(#lab-settings, #ink-settings, #sea-settings) {
+    --inset: var(--top, var(--ink-pad, var(--pad)));
+    top: calc(var(--inset) + 80px);
+    max-height: min(clamp(236px, 36dvh, 360px), 100dvh - var(--inset) - var(--bottom, var(--inset)) - 144px);
+  }
+}
+@media (max-width: 415px) {
+  [data-action="fps"][aria-pressed] { font-size: 10px; }
+  .ink-view .ink-inscription span { display: none; }
+  .ocean-view .sea-title span { display: none; }
+  .lab-view .lab-title h1 { letter-spacing: 0; font-size: 16px; }
+}
+@media (max-width: 355px) {
+  .lab-view .lab-title h1, .ocean-view .sea-title h1 { font-size: 14px; }
+  .lab-view .lab-title a, .ocean-view .sea-title a { width: 30px; height: 32px; }
+  .lab-view .lab-tools button, .ocean-view .sea-tools button, .ink-view .ink-tools button { width: 27px; }
+  .ink-view .ink-inscription h1 { font-size: 16px; }
+}
