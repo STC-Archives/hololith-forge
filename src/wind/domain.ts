@@ -22,8 +22,7 @@ export function thickness(x: number) {
 
 // Negative values are solid. Both picking and the MAC face tests use
 // this same signed field, rebuilt only when the obstacle changes.
-export function makeBoundary(w: number, h: number, p: Flow) {
-  const d = new Float32Array(w*h);
+export function makeBoundary(w: number, h: number, p: Flow, d = new Float32Array(w*h)) {
   if (p.setup === 'plume') return d.fill(1e3);
   const a = p.angle * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
   const span = Math.min(w,h) * p.radius;
@@ -33,11 +32,12 @@ export function makeBoundary(w: number, h: number, p: Flow) {
     for (let i=0; i<w; i++) {
       const dx = i + 0.5 - p.x*w;
       if (p.setup === 'vortex') {
-        d[j*w+i] = Math.hypot(dx,dy) - span * 0.097;
+        d[j*w+i] = Math.sqrt(dx*dx+dy*dy) - span * 0.097;
       } else {
         const x = (dx*cs + dy*sn) / chord + 0.43;
         const y = Math.abs(dy*cs - dx*sn);
-        d[j*w+i] = x<0 || x>1 ? Math.hypot(y, Math.max(-x,x-1)*chord) : y - thickness(x)*chord;
+        const end = Math.max(-x,x-1)*chord;
+        d[j*w+i] = end>0 ? Math.sqrt(y*y+end*end) : y - thickness(x)*chord;
       }
     }
   }

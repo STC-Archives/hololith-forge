@@ -21,7 +21,8 @@ interface PageOptions {
 }
 
 interface Scene {
-  render: (dt: number) => void;
+  /** Return false if a fixed-step renderer has no new frame to present. */
+  render: (dt: number, dirty: boolean) => void | boolean;
   defaults: () => void;
   dispose: () => void;
   resize?: (width: number, height: number) => void;
@@ -152,10 +153,11 @@ class DemoStage {
       }
       const dt = this.paused ? 0 : delta;
       this.time.value += dt;
+      const dirty = this.dirty;
       this.dirty = false;
-      scene.render(dt);
-      if (!loading.hidden) loading.hidden = true;
-      tools.frame(now);
+      const rendered = scene.render(dt, dirty) !== false;
+      if (rendered && !loading.hidden) loading.hidden = true;
+      tools.frame(now, rendered);
     };
     renderer.onDeviceLost = () => {
       if (!this.view.isConnected) return;

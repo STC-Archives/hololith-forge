@@ -1,6 +1,6 @@
 import { defineDemo } from '../ui/demoPage';
 import { defaults, gridSize } from '../wind/domain';
-import { createWind } from '../wind/engine';
+import { createWind, windPipelines } from '../wind/engine';
 
 export default defineDemo({
   title: '彩烟风洞', subtitle: 'NAVIER–STOKES', settings: '流场调节', requiresGPU: true,
@@ -8,6 +8,7 @@ export default defineDemo({
 }, (ui,renderer) => {
   const params = defaults('vortex');
   const canvas = renderer.domElement;
+  const pipelines = windPipelines(renderer);
   canvas.style.touchAction = 'none';
   let wind: ReturnType<typeof createWind> | undefined;
   let accumulator = 0, stamp = false;
@@ -23,7 +24,7 @@ export default defineDemo({
     const [nx,ny] = gridSize(canvas.width,canvas.height,params.resolution);
     if (wind && wind.nx===nx && wind.ny===ny) return;
     wind?.dispose();
-    wind = createWind(renderer,params,canvas.width,canvas.height);
+    wind = createWind(pipelines,params,canvas.width,canvas.height);
     caption();
   }
   function reset() {
@@ -100,10 +101,13 @@ export default defineDemo({
       resize();
       reset();
     },
-    render(dt) {
+    render(dt,dirty) {
       accumulator = Math.min(3,accumulator+dt*60);
-      const steps = Math.floor(accumulator);
+      // Keep a half-step of slack around 60 Hz so that scheduler jitter
+      // can't alternate a dropped frame with a double simulation step.
+      const steps = dt>0 && accumulator>=.5 ? Math.max(1,Math.floor(accumulator)) : 0;
       accumulator -= steps;
+      if (!dirty && !steps && !stamp) return false;
       wind?.render(steps,stamp);
       stamp = false;
       if (!drag && wind) wind.brush.x = -1;

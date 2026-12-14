@@ -1,6 +1,6 @@
 import { noise2D } from '../gpu/noise';
 
-export const domain = `
+const settings = `
 struct Params {
   size: vec2f, screen: vec2f,
   time: f32, speed: f32, confinement: f32, viscosity: f32,
@@ -8,8 +8,12 @@ struct Params {
   radius: f32, plume: f32, loss: f32, width: f32,
   pigment: vec3f, mode: f32,
   origin: vec2f, arrows: f32, dt: f32,
+  reach: f32,
 }
 @group(0) @binding(0) var<uniform> u: Params;
+`;
+
+export const domain = settings + `
 @group(0) @binding(1) var<storage, read> wall: array<f32>;
 const X = vec2i(1,0);
 const Y = vec2i(0,1);
@@ -66,12 +70,12 @@ fn sampleV(p: vec2i) -> vec3f {
   v += (confinement+viscous)*u.dt;
   if (u.plume>0) {
     let x = q.x/u.size.x;
-    let jets = pow(max(cos((x-0.5)*31.41593),0.0),5.0)*step(abs(x-0.5),.28);
     let density = textureLoad(dye,p,0).a;
     v.y -= density*0.067*u.speed*u.dt;
     v.x += sin(q.y*0.032+u.time*1.5)*0.009*density;
     v *= 0.994;
     if (q.y>u.size.y-7.0) {
+      let jets = pow(max(cos((x-0.5)*31.41593),0.0),5.0)*step(abs(x-0.5),.28);
       v = vec2f(0.32*sin(u.time*4.0+x*31.0), -u.speed*(jets+0.05));
     }
   } else {
@@ -87,9 +91,13 @@ fn sampleV(p: vec2i) -> vec3f {
 }
 `;
 
-export const divergence = domain + `
+// Compute boundary conditions once per cell, not on every relaxation.
+const stencil = `
+struct Cell { rhs:f32, mask:u32 };
+`;
+export const divergence = domain + stencil + `
 @group(0) @binding(2) var source: texture_2d<f32>;
-@group(0) @binding(3) var<storage,read_write> rhs: array<f32>;
+@group(0) @binding(3) var<storage,read_write> cells: array<Cell>;
 @compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let p = vec2i(id.xy);
   let v = textureLoad(source,p,0).xy;
@@ -97,25 +105,41 @@ export const divergence = domain + `
   var north = textureLoad(source,p-Y,0).y;
   if (p.x==0) { west = select(u.speed,0.0,u.plume>0); }
   if (p.y==0) { north = select(0.0,v.y,u.plume>0); }
-  rhs[index(p)] = select(v.x-west+v.y-north,0.0,solid(p));
+  let extent=vec2i(u.size)-1;
+  let mask=u32(p.x==0 || solid(p-X))
+    | (u32(p.x==extent.x || solid(p+X))<<1u)
+    | (u32(p.y==0 || solid(p-Y))<<2u)
+    | (u32(p.y==extent.y || solid(p+Y))<<3u)
+    | (u32(solid(p))<<4u)
+    | (u32(p.x==extent.x && u.plume==0)<<5u)
+    | (u32(p.y==0 && u.plume>0)<<6u);
+  cells[index(p)]=Cell(v.x-west+v.y-north,mask);
 }
 `;
 
-export const pressure = domain + `
-@group(0) @binding(2) var<storage,read> rhs: array<f32>;
-@group(0) @binding(3) var<storage,read> src: array<f32>;
-@group(0) @binding(4) var<storage,read_write> dst: array<f32>;
-fn neighbour(q: vec2i, center: f32) -> f32 {
-  if ((u.plume>0 && q.y<0) || (u.plume==0 && q.x>=i32(u.size.x))) { return 0.0; }
-  return select(src[index(q)],center,solid(q));
-}
-@compute @workgroup_size(8,8) fn main(@builtin(global_invocation_id) id: vec3u) {
-  let p = vec2i(id.xy);
-  let i = index(p);
-  let c = src[i];
-  let total = neighbour(p-X,c)+neighbour(p+X,c)+neighbour(p-Y,c)+neighbour(p+Y,c);
-  let next = 0.25*(total-rhs[i]);
-  dst[i] = select(mix(c,next,0.84),0.0,solid(p));
+export const pressure = settings + stencil + `
+@group(0) @binding(1) var<storage,read> cells: array<Cell>;
+@group(0) @binding(2) var<storage,read> src: array<f32>;
+@group(0) @binding(3) var<storage,read_write> dst: array<f32>;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3u) {
+  let i=id.x;
+  let w=u32(u.size.x);
+  let cell=cells[i];
+  let m=cell.mask;
+  let c=src[i];
+  var total:f32;
+  if (m==0u) {
+    total=src[i-1u]+src[i+1u]+src[i-w]+src[i+w];
+  } else {
+    if ((m&16u)!=0u) { dst[i]=0.0; return; }
+    // Solid faces reflect pressure. Only the open outlet takes zero.
+    let left=src[i-select(1u,0u,(m&1u)!=0u)];
+    let right=src[i+select(1u,0u,(m&2u)!=0u)];
+    let up=src[i-select(w,0u,(m&4u)!=0u)];
+    let down=src[i+select(w,0u,(m&8u)!=0u)];
+    total=left+select(right,0.0,(m&32u)!=0u)+select(up,0.0,(m&64u)!=0u)+down;
+  }
+  dst[i]=mix(c,.25*(total-cell.rhs),.84);
 }
 `;
 
@@ -171,8 +195,8 @@ fn spectral(t: f32) -> vec3f {
   var ink = clamp(predicted+0.5*(dye(p)-reversed),lo,hi)*u.loss;
   if (u.plume>0) {
     let x = q.x/u.size.x;
-    let stream = pow(max(0.0,cos((x-0.5)*31.41593)),4.0/u.width)*step(abs(x-0.5),.28);
     if (q.y>u.size.y-7.0) {
+      let stream = pow(max(0.0,cos((x-0.5)*31.41593)),4.0/u.width)*step(abs(x-0.5),.28);
       ink = vec4f(spectral((x-0.23)*1.85),1.0)*stream*(.8+noise2(vec2f(x*85,u.time*6.0)));
     }
   } else if (q.x<7.0) {
