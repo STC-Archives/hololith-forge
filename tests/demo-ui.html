@@ -64,6 +64,24 @@ async function checkPage(demo) {
   key('Escape');
   check(get('header').offsetHeight, '退出沉浸观赏');
 
+  if (demo.id === 'battleship') {
+    const canvas = get('canvas');
+    const { width, height } = canvas;
+    const stern = get('[data-choice="stern"]');
+    stern.click();
+    await nextFrame();
+    action('sheet').click();
+    const preview = get('dialog[open] img');
+    await preview.decode();
+    check(preview.naturalWidth === 2560 && preview.naturalHeight === 1440, '六视图分辨率');
+    check(get('dialog a[download]').href === preview.src, '可下载当前图纸');
+    get('dialog button').click();
+    await nextFrame();
+    check(canvas.width === width && canvas.height === height && stern.ariaPressed === 'true', '导出不改变画布或视角');
+    action('reset').click();
+    check(get('[data-choice="orbit"]').ariaPressed === 'true', '重置返回三维环视');
+  }
+
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [667, 375]]) {
     frame.width = width;
     frame.height = height;

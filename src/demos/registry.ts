@@ -12,6 +12,7 @@ import { mountReactionDiffusionPage } from '../pages/reactionDiffusionPage';
 import { mountPathTracerPage } from '../pages/pathtracerPage';
 import { mountInkLandscapePage } from '../pages/inkLandscapePage';
 import { mountOceanPage } from '../pages/oceanPage';
+import { mountBattleshipPage } from '../pages/battleshipPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -50,6 +51,7 @@ export interface DemoDefinition {
     | 'pathtracer'
     | 'ink'
     | 'ocean'
+    | 'battleship'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -257,6 +259,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     previewVariant: 'ocean',
     pageTitle: 'Hololith Forge · WebGPU FFT 频谱海洋',
     mount: mountOceanPage,
+  },
+  {
+    id: 'battleship',
+    path: '/battleship',
+    number: '14',
+    title: '哥特战列舰 · 烬冕号',
+    subtitle: 'Crown of Ash · WebGPU · Orthographic Views',
+    description:
+      '环绕一艘原创的哥特式太空战舰，近看象牙色舰艏的日轮翼徽、尖拱舷廊与舰桥尖塔。对照设定原画，从同一模型导出等比例六视图。',
+    category: 'interactive',
+    tags: ['Three.js', 'WebGPU', 'PBR', '战舰建模', '六视图'],
+    accent: '#d6ad69',
+    previewVariant: 'battleship',
+    pageTitle: 'Hololith Forge · 哥特战列舰「烬冕号」',
+    mount: mountBattleshipPage,
   },
 ];
 

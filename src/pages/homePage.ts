@@ -6,6 +6,7 @@ import {
   type DemoDefinition,
 } from '../demos/registry';
 import type { PageInstance } from '../router/createRouter';
+import shipConcept from '../battleship/crown-of-ash.webp';
 import { mountHomeBackdrop, type HomeBackdropHandle } from './homeBackdrop';
 
 function renderPreviewArtwork(demo: DemoDefinition): string {
@@ -361,6 +362,17 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
           <path d="M-4 146q81-13 117-10t97 7 94-4 60 1v16H-4" fill="#03233b"/>
         </svg>
         <span class="preview-stat">3 × 256² · FFT Ocean</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'battleship') {
+    return `
+      <div class="card-preview" aria-hidden="true">
+        <svg viewBox="0 0 1536 504" xmlns="http://www.w3.org/2000/svg">
+          <image href="${shipConcept}" width="1536" height="504" preserveAspectRatio="xMidYMin slice" />
+        </svg>
+        <span class="preview-stat">Crown of Ash · 6 Views</span>
       </div>
     `;
   }
