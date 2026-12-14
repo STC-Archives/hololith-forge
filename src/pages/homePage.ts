@@ -332,6 +332,39 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'ocean') {
+    return `
+      <div class="card-preview preview-ocean" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sea-sky" x2="0" y2="1">
+              <stop stop-color="#313052"/><stop offset="1" stop-color="#ffa06e"/>
+            </linearGradient>
+            <radialGradient id="sea-sun"><stop stop-color="#fff9aa"/><stop offset="1" stop-color="#ff7143" stop-opacity="0"/></radialGradient>
+            <linearGradient id="sea-water" x2="0" y2="1">
+              <stop stop-color="#77708b"/><stop offset=".5" stop-color="#0d687a"/><stop offset="1" stop-color="#05263e"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#sea-sky)" d="M0 0h360v70H0z"/>
+          <circle cx="237" cy="47" r="60" fill="url(#sea-sun)"/><circle cx="237" cy="47" r="10" fill="#fff8c9"/>
+          <path fill="#504063" opacity=".7" d="M0 37l28 8 20 9 24-4 29 10 30-6 20 4 40 12H0zm270 33 45-9 23-11 22 2v18z"/>
+          <path fill="url(#sea-water)" d="M0 70h360v80H0z"/>
+          <path fill="#22283e" d="M41 73l34-9 11-7 29 5 27 11zm47-42 7-7 8 7v2H88z"/>
+          <path fill="#fedfb9" d="M89 61l3-22h7l3 22zM91 34h9v4h-9z"/>
+          <path fill="#c44133" d="M90 51l1-6h9l1 6z"/>
+          <g stroke="#ffd196" stroke-linecap="round" stroke-width="1.8">
+            <path d="M222 73h28m-24 4h32m-44 4h26m-6 5h20m-35 7h25m-14 4h37m-57 5h13"/>
+          </g>
+          <path d="M-4 100q44-15 86-1t87 4 87 1 108-6v59H-4" fill="#053551"/>
+          <path d="M-4 100q44-15 86-1t87 4 87 1 108-6" stroke="#58cace" stroke-width="2"/>
+          <path d="M-4 133q54-31 117-11t93 5 88-5 70-1v34H-4" fill="#0c515d" stroke="#47adb3"/>
+          <path d="M-4 146q81-13 117-10t97 7 94-4 60 1v16H-4" fill="#03233b"/>
+        </svg>
+        <span class="preview-stat">3 × 256² · FFT Ocean</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
@@ -467,6 +500,7 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
       }
       if (!q) return true;
       const haystack = [
+        `STC-${demo.number}`,
         demo.title,
         demo.subtitle,
         demo.description,

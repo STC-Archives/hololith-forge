@@ -1,0 +1,189 @@
+body:has(.ocean-view) .demo-nav { display: none; }
+.ocean-view {
+  --pad: clamp(18px, 2.3vw, 40px);
+  --edge: rgb(230 249 255 / 24%);
+  --line: rgb(225 246 255 / 15%);
+  --lit: #fcfcf5;
+  --ink: #12303c;
+  width: 100%;
+  height: 100%;
+  color: var(--lit);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+  isolation: isolate;
+}
+.ocean-view [hidden] { display: none; }
+.ocean-view .stage-canvas { background: #0b2434; cursor: grab; }
+.ocean-view .stage-canvas:active { cursor: grabbing; }
+.ocean-view::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #0e1e374d, transparent 18%, transparent 72%, #05132266);
+  transition: opacity 240ms;
+}
+.ocean-view :is(button,a) {
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition: color 160ms, background-color 160ms;
+}
+.ocean-view :is(button,a):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.ocean-view svg { width: 19px; height: 19px; }
+.ocean-view .sea-glass, .sea-loading {
+  border: 1px solid var(--edge);
+  background: rgb(8 24 36 / 50%);
+  -webkit-backdrop-filter: blur(20px) saturate(118%);
+  backdrop-filter: blur(20px) saturate(118%);
+  box-shadow: inset 0 1px 0 #ffffff0f, 0 3px 18px #06162721;
+  border-radius: 28px;
+}
+.sea-title, .sea-tools, .sea-instrument, .sea-weather, .sea-camera, .sea-loading {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+}
+.sea-loading {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 20px;
+  font-size: 13px;
+}
+.sea-title, .sea-tools { top: var(--pad); }
+.sea-title, .sea-instrument { left: var(--pad); text-shadow: 0 2px 9px #09142482; }
+.sea-tools, .sea-camera { right: var(--pad); }
+.sea-title { gap: 15px; }
+.sea-title a { height: 43px; width: 43px; }
+.sea-title h1 { font: 600 23px/1.2 "PingFang SC", sans-serif; letter-spacing: 0.11em; }
+.sea-title span { display: block; font: 600 10px/1.4 ui-monospace, monospace; letter-spacing: 0.1em; margin-top: 3px; }
+.sea-tools, .sea-weather { gap: 3px; padding: 4px; }
+.sea-tools button { height: 35px; width: 35px; border-radius: 50%; }
+.sea-tools [data-action="hide"] { margin-left: 7px; }
+.sea-tools [data-action="index"] { position: relative; }
+.sea-tools [data-action="index"]::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  width: 1px;
+  height: 17px;
+  background: var(--edge);
+}
+.sea-tools button[aria-expanded="true"], .ocean-view .sea-title a:hover,
+.sea-tools button:hover, .sea-camera button:hover,
+.sea-weather button:hover, .sea-diagnostic button:hover,
+#sea-directory a:hover { background-color: #edf8ff2b; }
+.ocean-view .sea-weather, .sea-camera, .sea-instrument { bottom: var(--pad); }
+.sea-weather {
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+.sea-weather button { height: 40px; padding: 0 19px; border-radius: 22px; }
+.ocean-view button[aria-pressed="true"] { background: var(--lit); color: var(--ink); }
+.sea-instrument { gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sea-instrument svg { width: 51px; height: 51px; filter: drop-shadow(0 1px 4px #081b2d82); }
+.sea-instrument strong { font-size: 23px; font-weight: 500; }
+.sea-instrument span { display: block; font-size: 12px; margin-top: 2px; letter-spacing: 0.06em; }
+.sea-camera { flex-direction: column; gap: 10px; align-items: flex-end; }
+.sea-camera button { padding: 9px 14px; font-size: 13px; }
+.sea-camera button svg { width: 16px; height: 16px; }
+.sea-camera span { font-size: 12px; text-shadow: 0 1px 5px #081624cf; }
+.ocean-view #sea-settings, .ocean-view #sea-directory {
+  position: fixed;
+  inset: calc(var(--pad) + 58px) var(--pad) auto auto;
+  margin: 0;
+  width: min(313px, 100vw - var(--pad) * 2);
+  max-height: calc(100% - var(--pad) * 2 - 58px);
+  padding: 19px 20px;
+  color: var(--lit);
+  border-radius: 18px;
+  background-color: rgb(8 25 39 / 83%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 2;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+.sea-panel-head, #sea-settings label, .sea-stats { display: flex; justify-content: space-between; align-items: center; }
+.sea-panel-head { margin-bottom: 12px; }
+.sea-panel-head h2 { font-size: 16px; font-weight: 600; }
+.sea-panel-head button { color: #a4eee7; font-size: 12px; padding: 3px 0; }
+#sea-settings label { display: grid; grid-template-columns: 55px 1fr 58px; gap: 10px; height: 36px; }
+#sea-settings input { width: 100%; min-width: 0; height: 4px; cursor: pointer; accent-color: #a4eee7; }
+#sea-settings output { font: 12px ui-monospace, monospace; width: 59px; text-align: right; }
+.sea-diagnostic { display: flex; gap: 3px; padding: 3px; margin-top: 15px; background: #01152277; border-radius: 12px; }
+.sea-diagnostic button { height: 31px; flex: 1; border-radius: 9px; }
+#sea-height-scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 5px;
+  padding-top: 12px;
+  font: 11px ui-monospace, monospace;
+}
+#sea-height-scale[hidden] { display: none; }
+#sea-height-scale::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: 6px;
+  background: linear-gradient(to right, #0a2755, #24a8bc 50%, #ffdd86);
+  border-radius: 3px;
+}
+#sea-height-scale span:last-child { text-align: right; }
+.sea-stats { padding-top: 13px; color: #b6cbd6; font: 11px ui-monospace, monospace; }
+.ocean-view #sea-directory { padding: 10px; width: min(350px, 100vw - var(--pad) * 2); }
+#sea-directory a { display: flex; justify-content: flex-start; gap: 12px; border-radius: 8px; padding: 9px; }
+#sea-directory span { opacity: 0.64; font: 12px ui-monospace, monospace; }
+#sea-directory a[aria-current] { color: #a4eee7; }
+.ocean-view.immersive :is(.sea-title,.sea-camera,.sea-instrument,.sea-weather),
+.ocean-view.immersive .sea-tools button:not([data-action="hide"]) { display: none; }
+.ocean-view.immersive::after { opacity: 0; }
+.ocean-view.immersive .sea-tools { opacity: 0; transition: opacity 220ms; }
+.ocean-view.immersive .sea-tools:is(:hover,:has(:focus-visible)) { opacity: 1; }
+.immersive .sea-tools button { margin: 0; }
+@media (max-width: 850px) {
+  .sea-camera span { display: none; }
+  .sea-weather button { padding-inline: 13px; }
+}
+@media (max-width: 700px) {
+  .ocean-view { --pad: 14px; }
+  .sea-title { gap: 10px; }
+  .sea-title h1 { font-size: 18px; letter-spacing: 0.05em; }
+  .sea-title span { font-size: 8px; letter-spacing: 0.03em; }
+  .sea-title a { width: 37px; height: 37px; }
+  .sea-tools { gap: 0; padding: 2px; }
+  .sea-tools button { width: 32px; height: 33px; }
+  .sea-tools svg { width: 17px; height: 17px; }
+  .sea-tools [data-action="index"]::after { right: -4px; }
+  .sea-instrument,.sea-camera { bottom: calc(var(--pad) + 65px); }
+  .sea-instrument svg { width: 41px; height: 41px; }
+  .sea-instrument strong { font-size: 18px; }
+  .sea-instrument span { font-size: 11px; }
+  .sea-camera button { padding: 8px 12px; font-size: 12px; }
+  .sea-weather { width: min(378px, 100vw - 24px); }
+  .sea-weather button { flex: 1; padding-inline: 0; white-space: nowrap; gap: 6px; font-size: 13px; }
+  .sea-weather svg { width: 17px; height: 17px; }
+}
+@media (hover: none) {
+  .ocean-view.immersive .sea-tools:not(:focus-within) { opacity: 0.46; }
+}
+@media (max-width: 354px) {
+  .sea-title div { display: none; }
+  .sea-weather button { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-view *, .ocean-view::after { transition: none; }
+}

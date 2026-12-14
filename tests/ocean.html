@@ -1,0 +1,138 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>FFT ocean · Numerical checks</title>
+<pre id="result"></pre>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { instancedArray } from 'three/tsl';
+import { createCpuWaves } from '../src/ocean/cpuWaves.ts';
+import { createGpuWaves, inverseRows } from '../src/ocean/gpuWaves.ts';
+import { LENGTHS, makeSpectrum, windVector } from '../src/ocean/spectrum.ts';
+
+async function testTransform(renderer, size) {
+  const input = new Float32Array(size * size * 4);
+  const modes = [[3,2,1,-2,3,4], [0,0,1,0,0,1], [0,5,-0.3,0.4,0.5,-0.6]];
+  for (const [x,y,...v] of modes) input.set(v, 4 * (y * size + x));
+  const a = instancedArray(input, 'vec4'), b = instancedArray(size * size, 'vec4');
+  const passes = [inverseRows(a, b, size, size), inverseRows(b, a, size, size)];
+  renderer.compute(passes);
+  const data = new Float32Array(await renderer.getArrayBufferAsync(a.value));
+  let peak = 0;
+  for (let i = 0; i < size * size; i++) {
+    const expected = [0,0,0,0];
+    for (const [x,y,...v] of modes) {
+      const angle = 2 * Math.PI / size * (x * (i % size) + y * Math.floor(i / size));
+      const cs = Math.cos(angle), sn = Math.sin(angle);
+      for (const j of [0,2]) {
+        expected[j] += cs * v[j] - sn * v[j+1];
+        expected[j+1] += sn * v[j] + cs * v[j+1];
+      }
+    }
+    for (let j = 0; j < 4; j++) peak = Math.max(peak, Math.abs(data[4 * i + j] - expected[j]));
+  }
+  for (const node of [a,b,...passes]) node.dispose();
+  if (!(peak < 0.00001)) throw new Error('Inverse transform error ' + peak);
+  return peak;
+}
+
+async function readMap(renderer, texture, n) {
+  // The CPU solver reuses this array on its next step.
+  if (texture.isDataArrayTexture) return texture.image.data.slice();
+  const device = renderer.backend.device;
+  const length = n * n * LENGTHS.length * 8;
+  const readback = device.createBuffer({size: length, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST});
+  const encoder = device.createCommandEncoder();
+  encoder.copyTextureToBuffer({texture: renderer.backend.get(texture).texture},
+    {buffer: readback, bytesPerRow:n*8, rowsPerImage:n}, [n,n,LENGTHS.length]);
+  device.queue.submit([encoder.finish()]);
+  await readback.mapAsync(GPUMapMode.READ);
+  const raw = new Uint16Array(readback.getMappedRange().slice(0));
+  readback.unmap();
+  readback.destroy();
+  return raw;
+}
+
+async function testWaves(renderer, waves) {
+  const n = waves.size, count = n * n;
+  const { modes, seeds } = makeSpectrum(n);
+  let error = 0;
+  for (const [t, speed, direction, chop] of [[0, 14, 143, 0], [7, 8, 254, 1.5], [17, 18, 9, 1.8]]) {
+    waves.update(t, 0, {speed, direction, chop});
+    const field = await readMap(renderer, waves.displacement, n);
+    const surface = await readMap(renderer, waves.surface, n);
+    const wind = windVector(direction);
+    const f = THREE.DataUtils.fromHalfFloat;
+    for (let band = 0; band < LENGTHS.length; band++) {
+      const base = band * count;
+      let mean = 0;
+      for (let i = 4*base; i < 4*(base+count); i+=4) {
+        const foam = f(surface[i+3]);
+        if (!Number.isFinite(f(surface[i])+f(surface[i+1])+f(surface[i+2])) || !(foam>=0 && foam<=1))
+          throw new Error('Invalid slope, Jacobian or foam');
+        if (chop === 0 && (foam!==0 || f(surface[i+2])!==1)) throw new Error('No horizontal displacement expected');
+        mean += f(field[i+1])/count;
+      }
+      if (!(Math.abs(mean) < 0.001)) throw new Error('Nonzero mean ' + mean);
+      // Direct sum of the travelling waves, without conjugate pairing or IFFT.
+      for (const [x,z] of [[0,0], [3,7], [n-1,4], [13,n-1]]) {
+        const expected = [0,0,0];
+        for (let j=0; j<count; j++) {
+          const i = 4*(base+j);
+          const kx = modes[i], kz = modes[i+1];
+          const dot = kx*wind.x + kz*wind.z;
+          const amp = 2*Math.abs(dot)*(dot>0 ? 1 : 0.22)*Math.exp(modes[i+3]/speed**4);
+          const phi = 2*Math.PI/n*(x*(j%n)+z*Math.floor(j/n)) - modes[i+2]*t;
+          const horizontal = -chop*amp*(seeds[i]*Math.sin(phi)+seeds[i+1]*Math.cos(phi));
+          expected[0] += kx*horizontal;
+          expected[1] += amp*(seeds[i]*Math.cos(phi)-seeds[i+1]*Math.sin(phi));
+          expected[2] += kz*horizontal;
+        }
+        for (const [c, target] of expected.entries()) {
+          const actual = f(field[4*(base+z*n+x)+c]);
+          error = Math.max(error, Math.abs(actual-target)/Math.max(1, Math.abs(target)));
+        }
+      }
+    }
+  }
+  // The last state has breaking waves. Set chop to zero so no new foam
+  // forms, then check decay and a paused weather change independently.
+  const breaking = await readMap(renderer, waves.surface, n);
+  const calm = { speed: 6, direction: 142, chop: 0 };
+  waves.update(18, 0.5, calm);
+  const fading = await readMap(renderer, waves.surface, n);
+  waves.update(18, 0, calm);
+  const reset = await readMap(renderer, waves.surface, n);
+  const f = THREE.DataUtils.fromHalfFloat;
+  let peakFoam = 0;
+  for (let i = 3; i < breaking.length; i += 4) {
+    const amount = f(breaking[i]);
+    peakFoam = Math.max(peakFoam, amount);
+    if (!(Math.abs(f(fading[i]) - 0.5 * amount) < 0.001)) throw new Error('Wrong foam decay');
+    if (f(reset[i]) !== 0) throw new Error('Stale foam after reset');
+  }
+  if (!(peakFoam > 0.1)) throw new Error('Expected whitecaps in high wind');
+  waves.dispose();
+  if (!(error < 0.0012)) throw new Error('Displacement error ' + error);
+  return error;
+}
+
+async function run() {
+  const renderer = new THREE.WebGPURenderer();
+  await renderer.init();
+  try {
+    const result = { cpu: await testWaves(renderer, createCpuWaves()) };
+    if (renderer.backend instanceof THREE.WebGPUBackend) {
+      const gpu = renderer.backend.device;
+      gpu.pushErrorScope('validation');
+      for (const size of [8,64,256]) result['ifft'+size] = await testTransform(renderer, size);
+      result.gpu = await testWaves(renderer, createGpuWaves(renderer));
+      const validation = await gpu.popErrorScope();
+      if (validation) throw new Error(validation.message);
+    }
+    return result;
+  } finally { await renderer.dispose(); }
+}
+run().then(result => document.querySelector('#result').textContent = 'PASS ' + JSON.stringify(result))
+  .catch(err => document.querySelector('#result').textContent = String(err.stack));
+</script>

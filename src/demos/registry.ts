@@ -11,6 +11,7 @@ import { mountCloudsPage } from '../pages/cloudsPage';
 import { mountReactionDiffusionPage } from '../pages/reactionDiffusionPage';
 import { mountPathTracerPage } from '../pages/pathtracerPage';
 import { mountInkLandscapePage } from '../pages/inkLandscapePage';
+import { mountOceanPage } from '../pages/oceanPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -44,6 +45,7 @@ export interface DemoDefinition {
     | 'reaction'
     | 'pathtracer'
     | 'ink'
+    | 'ocean'
     | 'generic';
   pageTitle: string;
   mount: PageMountFn;
@@ -237,6 +239,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 水墨山水 · 烟雨行舟',
     mount: root => mountInkLandscapePage(root, DEMO_REGISTRY),
   },
+  {
+    id: 'ocean',
+    path: '/ocean',
+    number: '13',
+    title: 'WebGPU FFT 频谱海洋',
+    subtitle: 'Tessendorf · Phillips Spectrum · 2D IFFT',
+    description:
+      '在灯塔外海观察晴海、夕照、风暴与月夜。三层 GPU 蝶形逆变换叠加深海涌浪、风浪与细波，浪峰卷出白沫，折射的阳光在浅海聚成焦散。支持俯瞰与分层观察。',
+    category: 'compute',
+    tags: ['FFT Ocean', 'Phillips Spectrum', 'Whitecaps', 'Caustics'],
+    accent: '#5ddbd5',
+    previewVariant: 'ocean',
+    pageTitle: 'Hololith Forge · WebGPU FFT 频谱海洋',
+    mount: root => mountOceanPage(root, DEMO_REGISTRY),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -246,11 +263,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  {
-    title: 'WebGPU FFT 实时海浪频谱海洋',
-    category: 'compute',
-    note: 'Tessendorf Phillips 频谱 + GPU 蝶形 IFFT 生成真实深海涌浪、白沫与折射焦散',
-  },
   {
     title: 'GPU 实时过程化星球地形与大气环',
     category: 'interactive',
