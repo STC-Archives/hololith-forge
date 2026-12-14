@@ -29,6 +29,7 @@
 | `STC-14` | `/battleship` | **哥特战列舰 · 烬冕号** | 从设定原画构建三维舰体，使用 TSL 三平面金属材质、WebGPU 环境光遮蔽和辉光。支持自由环视、六向正交投影和 2K 图纸导出。 |
 | `STC-15` | `/planet` | **GPU 过程化星球地形与大气环** | 球面分形地形、四叉树分块与连续细节层次（CDLOD）、体积大气散射、云影和昼夜光照。可在四种地貌间切换，从轨道下降到近地观察山脊和海岸。 |
 | `STC-16` | `/collision-box` | **WebGPU 柔体与刚体物理碰撞箱** | 在 GPU 上用 XPBD 距离约束和刚体形状匹配模拟最多 512 个方块。支持混合堆叠、两侧对撞、失重漂浮、局部冲击、单步观察与形变着色。 |
+| `STC-17` | `/radiance-cascades` | **Radiance Cascades 实时 GI 沙盒** | GPU 跳跃传播距离场、五级辐射区间、跨层方向合并与漫反射反馈。 |
 
 ## 快速启动
 
@@ -38,6 +39,10 @@ pnpm dev
 ```
 
 打开浏览器访问 `http://localhost:5173/`（推荐使用 Chrome / Edge / Safari Technology Preview 等支持 WebGPU 的浏览器）。
+
+### 验收
+
+使用支持 TypeScript 类型擦除的 Node.js（推荐 24 或更高）和开启图形加速的 Chrome 运行 `pnpm check`。它依次执行 `pnpm test`、`pnpm build` 和 `pnpm test:ui`。浏览器测试会启动独立的本地 Vite 服务，运行全量操作巡检和 GPU 数值检查，结束后关闭浏览器和服务。可用 `CHROME_PATH` 指定 Chromium 可执行文件。
 
 ### 通用操作
 
@@ -84,7 +89,15 @@ WebGPU 在 228 m、33 m、4.8 m 三个周期上分别求解 256² 个频率样�
 
 开发服务运行时，访问 [碰撞箱数值检查](http://localhost:5173/tests/collision.html)，可验证方块边界、刚体长度误差、柔体压缩、堆叠稳定性、冲击与重置。只有测试页会读回模拟数据。
 
+### STC-17 · Radiance Cascades 实时 GI 沙盒
+
+打开 [Radiance Cascades 实时 GI 沙盒](http://localhost:5173/radiance-cascades)，拖动添加光源，点击右下角的画笔切换光笔、墙体和擦除。右键也可擦除。试试在“光学台”的三盏灯下画一堵墙，再切换到辐射场和距离场看变化。清空画布后可自由创作，顶部重置恢复场景。
+
+画布的发光与遮挡信息通过跳跃传播生成最近点场。每升一级，空间探针间距翻倍，采样方向数和射线区间长度变为四倍。从远向近合并方向辐射，前一帧近场提供近似的漫反射反馈。
+
 ## 归档新 STC 蓝图
 
 1. 在 `src/pages/` 中使用 [defineDemo](src/ui/demoPage.ts) 创建页面。可参考[光线步进](src/pages/raymarchingPage.ts)绑定参数、预设和相机。在 `dispose` 中释放场景资源。自定义布局可直接复用[工具栏](src/ui/toolbar.ts)。
 2. 在 [DEMO_REGISTRY](src/demos/registry.ts) 追加实验配置，用 `accent` 指定主题色。主页画廊、分类统计、搜索、路由和实验目录会自动接入。
+3. 在 [previews.ts](src/demos/previews.ts) 添加卡片插图，移除 `UPCOMING_IDEAS` 中已经归档的项目。
+4. 在 `tests/<实验名>.test.mjs` 覆盖核心数值或几何逻辑，执行 `pnpm check`。

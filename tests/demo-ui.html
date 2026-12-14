@@ -64,6 +64,24 @@ async function checkPage(demo) {
   key('Escape');
   check(get('header').offsetHeight, '退出沉浸观赏');
 
+  if (Number(demo.number) >= 17) {
+    const presets = [...doc.querySelectorAll('.lab-presets [data-choice]')];
+    check(presets.length >= 2, '预设入口');
+    for (const button of presets) {
+      button.click();
+      await nextFrame();
+      check(button.ariaPressed === 'true' && presets.filter(b => b.ariaPressed === 'true').length === 1,
+        '预设单选 ' + button.textContent);
+    }
+    action('settings').click();
+    action('defaults').click();
+    check(presets.at(-1).ariaPressed === 'true', '恢复默认保留预设');
+    action('settings').click();
+    action('reset').click();
+    await nextFrame();
+    check(get('.lab-metric strong').textContent.trim(), '实验指标');
+  }
+
   if (demo.id === 'battleship') {
     const canvas = get('canvas');
     const { width, height } = canvas;

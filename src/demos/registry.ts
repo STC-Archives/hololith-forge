@@ -29,6 +29,28 @@ export type DemoMount = (
   root: HTMLElement, demos: readonly DemoDefinition[], current: DemoDefinition,
 ) => ReturnType<PageMountFn>;
 
+// The route may change while a chunk is loading. A detached placeholder
+// means a later navigation owns the root and must not be overwritten.
+function lazyDemo(load: () => Promise<{ default: DemoMount }>): DemoMount {
+  return async (root, demos, current) => {
+    const pending = document.createElement('div');
+    pending.className = 'lab-loading';
+    pending.textContent = '正在加载' + current.title + '…';
+    root.replaceChildren(pending);
+    try {
+      const module = await load();
+      if (!pending.isConnected) return { dispose() {} };
+      return module.default(root, demos, current);
+    } catch (error) {
+      if (pending.isConnected) {
+        pending.textContent = '实验加载失败，请刷新页面重试。';
+        console.error(error);
+      }
+      return { dispose() {} };
+    }
+  };
+}
+
 export interface DemoDefinition {
   id: string;
   path: `/${string}`;
@@ -56,6 +78,7 @@ export interface DemoDefinition {
     | 'battleship'
     | 'planet'
     | 'collision-box'
+    | 'radiance-cascades'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -309,6 +332,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · WebGPU 柔体与刚体物理碰撞箱',
     mount: mountCollisionBoxPage,
   },
+  {
+    id: 'radiance-cascades',
+    path: '/radiance-cascades',
+    number: '17',
+    title: 'Radiance Cascades 实时 GI 沙盒',
+    subtitle: 'Jump Flooding · Radiance Cascades',
+    description:
+      '用光笔点亮遗迹和霓虹街巷，绘制墙体、移动光源，观察柔和阴影与间接照明。可分层查看距离场和五级辐射场的合并结果。',
+    category: 'shader',
+    tags: ['Global Illumination', 'JFA', 'Radiance Cascades', '2D GI'],
+    accent: '#ffb15b',
+    previewVariant: 'radiance-cascades',
+    pageTitle: 'Hololith Forge · Radiance Cascades 实时 GI 沙盒',
+    mount: lazyDemo(() => import('../pages/radiancePage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -317,4 +355,13 @@ export interface UpcomingIdea {
   note: string;
 }
 
-export const UPCOMING_IDEAS: UpcomingIdea[] = [];
+export const UPCOMING_IDEAS: UpcomingIdea[] = [
+  { title: '欧拉网格风洞与彩色烟羽', category: 'compute', note: '操控气流和障碍物，观察染料的平流、涡旋与压力投影。' },
+  { title: '多足程序化 IK 机甲步行器', category: 'interactive', note: '让机械足根据落脚点调节步态和关节角度，跨越起伏地形。' },
+  { title: 'GPU Marching Cubes 实时体素雕刻台', category: 'interactive', note: '用笔刷在三维标量场中增减体积，在 GPU 上重建等值面。' },
+  { title: 'Clustered 千灯神殿', category: 'interactive', note: '在穹顶与柱廊间漫游，检查视锥分簇与局部光源分配。' },
+  { title: '广义相对论黑洞与吸积盘', category: 'shader', note: '沿弯曲的光线路径观察引力透镜、光子环与多普勒频移。' },
+  { title: '高斯泼溅点云画廊', category: 'interactive', note: '候选实验 · 比较透明排序和各向异性高斯投影对细节的影响。' },
+  { title: '浅水方程与水面波纹', category: 'compute', note: '候选实验 · 交互造波，观察波在岛屿间的折射和绕射。' },
+  { title: '极光与高空辉光', category: 'shader', note: '候选实验 · 用体积积分表现极光帘幕和移动的发光条带。' },
+];
