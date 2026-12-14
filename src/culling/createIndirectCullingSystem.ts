@@ -19,7 +19,6 @@ import {
   sin,
   smoothstep,
   storage,
-  time,
   transformNormalToView,
   uint,
   uniform,
@@ -67,7 +66,7 @@ export interface IndirectCullingHandle {
  *    视锥外物体零顶点着色开销，CPU 全程无需逐实例遍历或上传矩阵。
  */
 export function createIndirectCullingSystem(
-  params: CullingParams,
+  params: CullingParams, time: THREE.Node<'float'>,
 ): IndirectCullingHandle {
   const totalCount = params.totalCount;
   const gridSide = Math.ceil(Math.sqrt(totalCount));
@@ -238,6 +237,7 @@ export function createIndirectCullingSystem(
   };
 
   const dispose = () => {
+    for (const pass of [computeInit, computeResetIndirect, computeCull]) pass.dispose();
     geometry.dispose();
     material.dispose();
     posScaleBuffer.dispose();

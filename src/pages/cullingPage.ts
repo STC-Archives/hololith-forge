@@ -1,56 +1,19 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import GUI from 'lil-gui';
 import {
   DEFAULT_CULLING_PARAMS,
   createIndirectCullingSystem,
   type CullingParams,
-  type IndirectCullingHandle,
 } from '../culling/createIndirectCullingSystem';
-import type { PageInstance } from '../router/createRouter';
+import { defineDemo } from '../ui/demoPage';
 
-export async function mountCullingPage(root: HTMLElement): Promise<PageInstance> {
-  root.innerHTML = `
-    <div class="stage-canvas" id="culling-canvas-host"></div>
-    <aside class="hud hud-rubik" aria-label="GPU 视锥剔除统计面板">
-      <div class="hud-header">
-        <span class="badge" id="cull-backend-badge">INIT</span>
-        <h1>GPU Frustum Culling · Indirect Draw</h1>
-      </div>
-      <div class="hud-metrics hud-metrics-4">
-        <div><span class="label">总实例</span><strong id="cull-total">-</strong></div>
-        <div><span class="label">GPU 绘制</span><strong id="cull-visible" class="status-solved">-</strong></div>
-        <div><span class="label">剔除率</span><strong id="cull-ratio" class="status-solving">-</strong></div>
-        <div><span class="label">FPS</span><strong id="cull-fps">-</strong></div>
-      </div>
-      <p class="hud-hint">WebGPU Compute 写入 IndirectStorageBufferAttribute 驱动 drawIndexedIndirect · 上帝视角可直观看到仅视锥内晶柱被 GPU 绘制</p>
-    </aside>
-
-    <section class="rubik-dock" aria-label="剔除视角快捷栏">
-      <div class="dock-row">
-        <button type="button" class="dock-btn primary" id="btn-view-overview">上帝俯视验证视角</button>
-        <button type="button" class="dock-btn" id="btn-view-cull">主视锥第一视角</button>
-        <button type="button" class="dock-btn accent" id="btn-toggle-sweep">暂停视锥扫描</button>
-        <button type="button" class="dock-btn" id="btn-toggle-cull">GPU 剔除: 开</button>
-      </div>
-    </section>
-  `;
-
-  const container = root.querySelector<HTMLElement>('#culling-canvas-host')!;
-  const badgeEl = root.querySelector<HTMLElement>('#cull-backend-badge')!;
-  const totalEl = root.querySelector<HTMLElement>('#cull-total')!;
-  const visibleEl = root.querySelector<HTMLElement>('#cull-visible')!;
-  const ratioEl = root.querySelector<HTMLElement>('#cull-ratio')!;
-  const fpsEl = root.querySelector<HTMLElement>('#cull-fps')!;
-
-  const btnOverview = root.querySelector<HTMLButtonElement>('#btn-view-overview')!;
-  const btnCullView = root.querySelector<HTMLButtonElement>('#btn-view-cull')!;
-  const btnSweep = root.querySelector<HTMLButtonElement>('#btn-toggle-sweep')!;
-  const btnCullToggle = root.querySelector<HTMLButtonElement>('#btn-toggle-cull')!;
-
+export const mountCullingPage = defineDemo({
+  title: '视锥剔除', subtitle: 'INDIRECT DRAW', settings: '视锥调节',
+  hint: '拖动环视 · 滚轮缩放', exposure: 1.12, requiresGPU: true,
+  minAspect: 1.26,
+}, (ui, renderer) => {
   const params: CullingParams = { ...DEFAULT_CULLING_PARAMS };
-  let disposed = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#040712');
@@ -63,7 +26,7 @@ export async function mountCullingPage(root: HTMLElement): Promise<PageInstance>
     0.5,
     600,
   );
-  overviewCamera.position.set(0, 92, 118);
+  overviewCamera.position.set(0, 198, 125);
 
   // 相机 B: 被执行 GPU 视锥剔除的目标相机
   const cullCamera = new THREE.PerspectiveCamera(
@@ -76,26 +39,6 @@ export async function mountCullingPage(root: HTMLElement): Promise<PageInstance>
 
   const frustumHelper = new THREE.CameraHelper(cullCamera);
   scene.add(frustumHelper);
-
-  const renderer = new THREE.WebGPURenderer({
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  container.appendChild(renderer.domElement);
-
-  await renderer.init();
-  if (disposed) {
-    renderer.dispose();
-    return { dispose: () => {} };
-  }
-
-  const isWebGPU = Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend);
-  badgeEl.textContent = isWebGPU ? 'WebGPU' : 'WebGL Fallback';
-  badgeEl.classList.toggle('fallback', !isWebGPU);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRoom = new RoomEnvironment();
@@ -124,190 +67,99 @@ export async function mountCullingPage(root: HTMLElement): Promise<PageInstance>
   overviewControls.minDistance = 24;
   overviewControls.target.set(0, 0, 0);
 
-  let system: IndirectCullingHandle | null = null;
-
-  const rebuildSystem = async () => {
-    if (disposed) return;
-    if (system) {
+  ui.orbit(overviewControls);
+  let system = createIndirectCullingSystem(params, ui.time);
+  let sweepAngle = 0.55;
+  let lastReadback = -Infinity, reading = false;
+  const start = () => {
+    scene.add(system.mesh);
+    renderer.compute(system.computeInit);
+    ui.metric.textContent = '计算中…';
+    ui.caption.textContent = '可见实例 / 总实例';
+  };
+  start();
+  const sync = () => {
+    if (params.totalCount !== system.totalCount) {
       scene.remove(system.mesh);
       system.dispose();
-      system = null;
+      system = createIndirectCullingSystem(params, ui.time);
+      start();
     }
-
-    const next = createIndirectCullingSystem(params);
-    scene.add(next.mesh);
-    await renderer.computeAsync(next.computeInit);
-    if (disposed) {
-      scene.remove(next.mesh);
-      next.dispose();
-      return;
-    }
-    system = next;
-    totalEl.textContent = next.totalCount.toLocaleString('en-US');
-  };
-
-  await rebuildSystem();
-
-  const syncDockButtons = () => {
-    btnOverview.classList.toggle('primary', params.viewMode === 'overview');
-    btnCullView.classList.toggle('primary', params.viewMode === 'cullCam');
-    btnSweep.textContent = params.sweepFrustum ? '暂停视锥扫描' : '继续视锥扫描';
-    btnCullToggle.textContent = params.cullingEnabled ? 'GPU 剔除: 开' : 'GPU 剔除: 关';
+    lastReadback = -Infinity;
     overviewControls.enabled = params.viewMode === 'overview';
-    frustumHelper.visible = params.viewMode === 'overview';
-  };
-
-  const syncFrustumShape = () => {
+    frustumHelper.visible = overviewControls.enabled;
+    ui.hint.textContent = overviewControls.enabled ? '拖动环视 · 滚轮缩放' : '当前画面来自扫描相机';
     cullCamera.fov = params.frustumFov;
     cullCamera.far = params.cullDistance;
     cullCamera.updateProjectionMatrix();
-    frustumHelper.update();
   };
+  const fields = ui.panel.bind(params, sync);
+  fields.presets('viewMode', '观察视角', [
+    ['overview', '俯瞰全景', 'aerial'], ['cullCam', '扫描相机', 'camera'],
+  ]);
+  fields.shortcut('cullingEnabled', 'GPU 剔除', 'cube');
+  fields.shortcut('sweepFrustum', '自动扫描', 'orbit');
+  fields.select('totalCount', '实例数量', [16384, 65536, 100000].map(n => [n, n.toLocaleString('en-US')]));
+  fields.range('frustumFov', '视锥角度', 25, 85, 1, '°');
+  fields.range('cullDistance', '可见距离', 35, 160, 1);
+  fields.toggle('cullingEnabled', 'GPU 视锥剔除');
+  fields.toggle('sweepFrustum', '视锥自动扫描');
+  sync();
 
-  btnOverview.addEventListener('click', () => {
-    params.viewMode = 'overview';
-    syncDockButtons();
-  });
-  btnCullView.addEventListener('click', () => {
-    params.viewMode = 'cullCam';
-    syncDockButtons();
-  });
-  btnSweep.addEventListener('click', () => {
-    params.sweepFrustum = !params.sweepFrustum;
-    syncDockButtons();
-  });
-  btnCullToggle.addEventListener('click', () => {
-    params.cullingEnabled = !params.cullingEnabled;
-    syncDockButtons();
-  });
-
-  syncDockButtons();
-  syncFrustumShape();
-
-  const gui = new GUI({ title: 'GPU Indirect Culling', width: 286 });
-  gui
-    .add(params, 'totalCount', {
-      '16,384 (128²)': 16_384,
-      '65,536 (256²)': 65_536,
-      '100,000 (316²)': 100_000,
-    })
-    .name('场景总实例数')
-    .onChange(() => {
-      void rebuildSystem();
-    });
-  gui.add(params, 'cullingEnabled').name('启用 GPU 视锥剔除').listen().onChange(syncDockButtons);
-  gui
-    .add(params, 'frustumFov', 25, 85, 1)
-    .name('裁剪视锥 FOV')
-    .onChange(syncFrustumShape);
-  gui
-    .add(params, 'cullDistance', 35, 160, 2)
-    .name('最大可见距离')
-    .onChange(syncFrustumShape);
-  gui.add(params, 'sweepFrustum').name('视锥自动扫描').listen().onChange(syncDockButtons);
-
-  const onResize = () => {
-    const aspect = window.innerWidth / window.innerHeight;
-    overviewCamera.aspect = aspect;
-    overviewCamera.updateProjectionMatrix();
-    cullCamera.aspect = aspect;
-    cullCamera.updateProjectionMatrix();
-    frustumHelper.update();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-  window.addEventListener('resize', onResize);
-
-  let frames = 0;
-  let lastMetric = performance.now();
-  let lastReadback = performance.now();
-  let readbackBusy = false;
-  let sweepAngle = 0.55;
-  let lastFrameTime = performance.now();
-
-  renderer.setAnimationLoop(() => {
-    if (disposed) return;
-
+  // Read only the five indirect draw arguments. An old read may complete
+  // after a size change or navigation, so never apply it to the new scene.
+  const readStats = () => {
     const now = performance.now();
-    const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
-    lastFrameTime = now;
-
-    if (params.sweepFrustum) {
-      sweepAngle += dt * 0.42;
-    }
-
-    // 扫描视锥相机沿柔和轨道巡航并扫视整片晶柱原野
-    const camX = Math.cos(sweepAngle * 0.5) * 26;
-    const camZ = Math.sin(sweepAngle * 0.5) * 26;
-    cullCamera.position.set(camX, 13.5, camZ);
-    cullCamera.lookAt(
-      camX + Math.cos(sweepAngle) * 55,
-      2.0,
-      camZ + Math.sin(sweepAngle) * 55,
-    );
-    cullCamera.updateMatrixWorld();
-
-    if (params.viewMode === 'overview') {
-      overviewControls.update();
-      frustumHelper.update();
-    }
-
-    if (system) {
-      system.updateFrustum(cullCamera, params);
-      // 2-Pass GPU-Driven Frustum Culling -> 写入 drawIndexedIndirect 参数
-      renderer.compute(system.computeResetIndirect);
-      renderer.compute(system.computeCull);
-
-      // 每 ~280ms 异步回读一次 20 字节的 Indirect 缓冲用于 HUD 展示实时剔除率（不阻塞渲染）
-      if (!readbackBusy && now - lastReadback > 280) {
-        readbackBusy = true;
-        lastReadback = now;
-        const targetSystem = system;
-        renderer
-          .getArrayBufferAsync(targetSystem.indirectAttr)
-          .then((buf) => {
-            if (disposed || targetSystem !== system) return;
-            const visibleCount = new Uint32Array(buf)[1] ?? 0;
-            const ratio = Math.max(0, (1 - visibleCount / targetSystem.totalCount) * 100);
-            visibleEl.textContent = visibleCount.toLocaleString('en-US');
-            ratioEl.textContent = `${ratio.toFixed(1)}%`;
-          })
-          .catch(() => {
-            // 忽略非 WebGPU 回退或竞态读取错误
-          })
-          .finally(() => {
-            readbackBusy = false;
-          });
-      }
-    }
-
-    const activeCamera = params.viewMode === 'overview' ? overviewCamera : cullCamera;
-    renderer.render(scene, activeCamera);
-
-    frames++;
-    if (now - lastMetric >= 400) {
-      fpsEl.textContent = ((frames * 1000) / (now - lastMetric)).toFixed(0);
-      frames = 0;
-      lastMetric = now;
-    }
-  });
-
+    if (reading || (!ui.paused && now - lastReadback < 280)) return;
+    reading = true;
+    lastReadback = now;
+    const source = system;
+    renderer.getArrayBufferAsync(source.indirectAttr).then(buffer => {
+      if (ui.signal.aborted || source !== system) return;
+      const visible = new Uint32Array(buffer)[1];
+      const percent = Math.max(0, 1 - visible / source.totalCount) * 100;
+      ui.metric.textContent = `剔除 ${percent.toFixed(1)}%`;
+      ui.caption.textContent = `可见 ${visible.toLocaleString('en-US')} / ${source.totalCount.toLocaleString('en-US')}`;
+    }).catch(() => {
+      if (!ui.signal.aborted && source === system) ui.metric.textContent = '统计暂不可用';
+    }).finally(() => {
+      reading = false;
+      if (lastReadback === -Infinity) ui.invalidate();
+    });
+  };
   return {
-    dispose: () => {
-      disposed = true;
-      renderer.setAnimationLoop(null);
-      window.removeEventListener('resize', onResize);
-      gui.destroy();
-      overviewControls.dispose();
+    defaults() {
+      Object.assign(params, DEFAULT_CULLING_PARAMS, { viewMode: params.viewMode });
+      sync();
+    },
+    reset() {
+      params.viewMode = 'overview';
+      sweepAngle = 0.55;
+      sync();
+    },
+    resize(w, h) {
+      cullCamera.aspect = w / h;
+      cullCamera.updateProjectionMatrix();
+    },
+    render(dt) {
+      if (params.sweepFrustum) sweepAngle += dt * 0.42;
+      const x = Math.cos(sweepAngle * 0.5) * 26;
+      const z = Math.sin(sweepAngle * 0.5) * 26;
+      cullCamera.position.set(x, 13.5, z);
+      cullCamera.lookAt(x + Math.cos(sweepAngle) * 55, 2, z + Math.sin(sweepAngle) * 55);
+      cullCamera.updateMatrixWorld();
+      if (frustumHelper.visible) frustumHelper.update();
+      system.updateFrustum(cullCamera, params);
+      renderer.compute([system.computeResetIndirect, system.computeCull]);
+      readStats();
+      renderer.render(scene, frustumHelper.visible ? overviewCamera : cullCamera);
+    },
+    dispose() {
       terrainGrid.dispose();
       frustumHelper.dispose();
-      if (system) {
-        scene.remove(system.mesh);
-        system.dispose();
-        system = null;
-      }
+      system.dispose();
       envRT.dispose();
       pmrem.dispose();
-      renderer.dispose();
     },
   };
-}
+});

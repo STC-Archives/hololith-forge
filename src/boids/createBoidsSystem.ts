@@ -27,7 +27,6 @@ import {
   pow,
   sin,
   smoothstep,
-  time,
   transformNormalToView,
   uint,
   uniform,
@@ -70,7 +69,7 @@ export interface BoidsSystemHandle {
  *    分离 (Separation) / 对齐 (Alignment) / 凝聚 (Cohesion) + 3D 捕食者/食饵交互 + 软边界转向。
  * 4. Instanced Rendering: 单次 Draw Call 渲染上万个 3D 翼形体，顶点着色器按速度向量构建正交朝向矩阵。
  */
-export function createBoidsSystem(params: BoidsParams): BoidsSystemHandle {
+export function createBoidsSystem(params: BoidsParams, time: THREE.Node<'float'>): BoidsSystemHandle {
   const count = params.count;
 
   // --- 1. GPU Storage Buffers ---
@@ -387,6 +386,7 @@ export function createBoidsSystem(params: BoidsParams): BoidsSystemHandle {
   };
 
   const dispose = () => {
+    for (const pass of [computeInit, computeClearGrid, computeBuildGrid, computeUpdate]) pass.dispose();
     geometry.dispose();
     material.dispose();
     positionBuffer.dispose();

@@ -19,7 +19,6 @@ import {
   pow,
   sin,
   smoothstep,
-  time,
   uniform,
   uv,
   vec2,
@@ -58,7 +57,7 @@ export interface ParticleSystemHandle {
  * 4. Instanced Sprite Render Pass (`SpriteNodeMaterial` + `sprite.count = N`):
  *    - 单次 Draw Call 绘制几十万~百万级面向相机的柔光粒子，位置与速度直接从 Storage Buffer 读取（零 CPU 回读）
  */
-export function createParticleSystem(params: ParticleParams): ParticleSystemHandle {
+export function createParticleSystem(params: ParticleParams, time: THREE.Node<'float'>): ParticleSystemHandle {
   const count = params.count;
 
   // --- 1. GPU Storage Buffers ---
@@ -304,6 +303,8 @@ export function createParticleSystem(params: ParticleParams): ParticleSystemHand
   };
 
   const dispose = () => {
+    computeInit.dispose();
+    computeUpdate.dispose();
     material.dispose();
     positionBuffer.dispose();
     velocityBuffer.dispose();

@@ -285,7 +285,8 @@ export function createRubikCube(
   };
 
   const getSnapshot = (): RubikStateSnapshot => {
-    const solved = !activeTurn && queue.length === 0 ? checkSolved() : false;
+    const turning = activeTurn !== null || queue.length > 0;
+    const solved = !turning && checkSolved();
     const plan = mode === 'solving' ? solvePlan : buildSolveQueue(history, order);
     const remaining =
       mode === 'solving'
@@ -296,6 +297,7 @@ export function createRubikCube(
       order,
       cubieCount: cubies.length,
       solved,
+      turning,
       mode,
       moveCount: history.length,
       remainingSolveSteps: remaining,
@@ -457,6 +459,9 @@ export function createRubikCube(
     beginNextTurn();
   };
 
+  const solveDuration = (move: CubeMove) =>
+    move.turns === 2 ? Math.round(autoSolveStepMs * 1.2) : autoSolveStepMs;
+
   const startAutoSolve = (stepDurationMs?: number) => {
     if (stepDurationMs !== undefined) {
       autoSolveStepMs = stepDurationMs;
@@ -474,7 +479,7 @@ export function createRubikCube(
     currentStepIndex = 0;
     queue = plan.map((move, idx) => ({
       move,
-      durationMs: move.turns === 2 ? Math.round(autoSolveStepMs * 1.2) : autoSolveStepMs,
+      durationMs: solveDuration(move),
       source: 'auto',
       recordHistory: true,
       stepIndex: idx,
@@ -507,7 +512,7 @@ export function createRubikCube(
     currentStepIndex = 0;
     queue.push({
       move: nextMove,
-      durationMs: nextMove.turns === 2 ? Math.round(autoSolveStepMs * 1.2) : autoSolveStepMs,
+      durationMs: solveDuration(nextMove),
       source: 'auto',
       recordHistory: true,
       stepIndex: 0,
@@ -564,6 +569,10 @@ export function createRubikCube(
 
   const setSolveSpeed = (stepDurationMs: number) => {
     autoSolveStepMs = stepDurationMs;
+    // Finish the current rotation smoothly, then apply the new speed.
+    for (const item of queue) {
+      if (item.source === 'auto') item.durationMs = solveDuration(item.move);
+    }
   };
 
   const update = (dtSeconds: number) => {

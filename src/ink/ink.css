@@ -43,7 +43,6 @@ body:has(.ink-view[data-theme="moonlit"]) {
 .ink-view .stage-canvas { background: #ede5d5; cursor: grab; }
 .ink-view .stage-canvas:active { cursor: grabbing; }
 
-body:has(.ink-view) .demo-nav { display: none; }
 .ink-view #ink-directory,
 .ink-view .ink-palettes,
 .ink-view #ink-settings {
@@ -104,7 +103,6 @@ body:has(.ink-view) .demo-nav { display: none; }
   font: 13px/1.45 system-ui, sans-serif;
   overflow-y: auto;
 }
-#ink-directory strong { display: block; margin: 4px 10px 9px; font-size: 15px; }
 #ink-directory a {
   color: inherit;
   display: flex;
@@ -165,8 +163,9 @@ body:has(.ink-view) .demo-nav { display: none; }
 .ink-view #ink-settings {
   right: var(--ink-pad);
   top: calc(var(--ink-pad) + 50px);
-  max-height: calc(100% - var(--ink-pad) - 66px);
+  max-height: calc(100% - var(--ink-pad) * 2 - 115px);
   overflow: auto;
+  overscroll-behavior: contain;
   width: min(296px, 92vw);
   border-radius: 17px;
   z-index: 3;
@@ -200,6 +199,16 @@ body:has(.ink-view) .demo-nav { display: none; }
 .ink-view.immersive .ink-tools { opacity: 0.14; transition: opacity 0.2s; }
 .ink-view.immersive .ink-tools:is(:hover, :has(:focus-visible)) { opacity: 1; }
 
+@media (pointer: coarse) {
+  #ink-settings input[type="range"] { height: 28px; }
+}
+@media (hover: none) {
+  .ink-view.immersive .ink-tools { opacity: .46; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-view *, .ink-view.immersive .ink-tools { transition: none; }
+}
+
 @media (max-width: 780px), (max-height: 530px) {
   .ink-hint { display: none; }
   .ink-palettes button { height: 30px; font-size: 12px; padding: 0 10px; gap: 6px; }
@@ -210,6 +219,9 @@ body:has(.ink-view) .demo-nav { display: none; }
 @media (max-height: 460px) {
   .ink-view .ink-palettes { bottom: 7px; }
 }
+@media (max-width: 600px) and (orientation: portrait) {
+  .ink-view #ink-settings { max-height: clamp(236px, 36dvh, 360px); }
+}
 @media (max-width: 415px) {
   .ink-tools button { width: 29px; }
   .ink-inscription { gap: 3px; }
@@ -217,7 +229,11 @@ body:has(.ink-view) .demo-nav { display: none; }
   .ink-inscription a { margin-right: 2px; width: 28px; }
   .ink-palettes button { padding: 0 7px; }
 }
-@media (max-width: 325px) {
-  .ink-inscription h1, .ink-inscription span, .ink-palettes i { display: none; }
+@media (max-width: 340px) {
+  .ink-inscription h1 { font-size: 17px; }
+  .ink-inscription span, .ink-palettes i { display: none; }
   .ink-palettes button { font-size: 11px; padding: 0 5px; }
+}
+@media (max-width: 307px) {
+  .ink-inscription h1 { display: none; }
 }

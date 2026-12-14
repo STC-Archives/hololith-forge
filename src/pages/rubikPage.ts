@@ -23,7 +23,8 @@ import {
   type OuterFaceName,
   type RubikStateSnapshot,
 } from '../rubik/types';
-import type { PageInstance } from '../router/createRouter';
+import { defineDemo } from '../ui/demoPage';
+import { icon } from '../ui/icons';
 
 interface DragSession {
   pointerId: number;
@@ -122,97 +123,17 @@ function resolveDragToMove(
   return { axis, layer, turns };
 }
 
-export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
-  const orderOptionsHtml = Array.from(
-    { length: MAX_CUBE_ORDER - MIN_CUBE_ORDER + 1 },
-    (_, i) => {
-      const n = MIN_CUBE_ORDER + i;
-      const selected = n === DEFAULT_CUBE_ORDER ? 'selected' : '';
-      return `<option value="${n}" ${selected}>${n}×${n}×${n} (${n}阶)</option>`;
-    },
-  ).join('');
-
-  root.innerHTML = `
-    <div class="stage-canvas" id="rubik-canvas-host"></div>
-
-    <aside class="hud hud-rubik" aria-label="魔方状态面板">
-      <div class="hud-header">
-        <span class="badge" id="rubik-backend-badge">INIT</span>
-        <h1 id="rubik-title">WebGPU · TSL Rubik's Cube (3×3)</h1>
-      </div>
-      <div class="hud-metrics hud-metrics-4">
-        <div><span class="label">阶数</span><strong id="rubik-order-metric">3×3×3</strong></div>
-        <div><span class="label">状态</span><strong id="rubik-status">已还原</strong></div>
-        <div><span class="label">当前步</span><strong id="rubik-last-move">—</strong></div>
-        <div><span class="label">待还原</span><strong id="rubik-remaining">0</strong></div>
-      </div>
-      <div class="solve-queue-wrap" id="solve-queue-wrap">
-        <span class="queue-label">还原序列</span>
-        <div class="solve-queue" id="solve-queue">魔方已处于完整还原状态</div>
-      </div>
-      <p class="hud-hint">拖拽任意贴片即可拧动外层或内层 · 拖拽空白处旋转视角 · 快捷键 U/D/L/R/F/B（Shift 逆时针）</p>
-    </aside>
-
-    <section class="rubik-dock" aria-label="魔方控制栏">
-      <div class="dock-row dock-primary">
-        <div class="order-control" aria-label="魔方阶数选择">
-          <span class="control-tag">阶数</span>
-          <button type="button" class="step-mini-btn" id="btn-order-dec" title="降低阶数">−</button>
-          <select id="cube-order-select" aria-label="选择魔方阶数">${orderOptionsHtml}</select>
-          <button type="button" class="step-mini-btn" id="btn-order-inc" title="提高阶数">+</button>
-        </div>
-        <button type="button" class="dock-btn accent" id="btn-scramble">打乱 (20步)</button>
-        <button type="button" class="dock-btn primary" id="btn-auto-solve">自动逐步还原</button>
-        <button type="button" class="dock-btn" id="btn-step-solve">单步还原</button>
-        <button type="button" class="dock-btn" id="btn-undo">撤销</button>
-        <button type="button" class="dock-btn" id="btn-reset">重置</button>
-        <button type="button" class="dock-btn sound-btn" id="btn-sound" aria-pressed="false">音效: 开</button>
-        <label class="speed-control" title="自动还原每步速度">
-          <span>步速</span>
-          <input id="solve-speed" type="range" min="120" max="680" step="20" value="300" />
-          <span id="solve-speed-label">300ms</span>
-        </label>
-      </div>
-      <div class="dock-row dock-manual">
-        <div class="depth-picker" id="layer-depth-wrap" hidden>
-          <span class="control-tag">层深</span>
-          <div class="depth-pills" id="layer-depth-pills"></div>
-        </div>
-        <div class="face-btn-group" id="manual-face-pad" aria-label="手动面旋转快捷按钮"></div>
-      </div>
-    </section>
-  `;
-
-  const container = root.querySelector<HTMLElement>('#rubik-canvas-host')!;
-  const badgeEl = root.querySelector<HTMLElement>('#rubik-backend-badge')!;
-  const titleEl = root.querySelector<HTMLElement>('#rubik-title')!;
-  const orderMetricEl = root.querySelector<HTMLElement>('#rubik-order-metric')!;
-  const statusEl = root.querySelector<HTMLElement>('#rubik-status')!;
-  const lastMoveEl = root.querySelector<HTMLElement>('#rubik-last-move')!;
-  const remainingEl = root.querySelector<HTMLElement>('#rubik-remaining')!;
-  const queueEl = root.querySelector<HTMLElement>('#solve-queue')!;
-
-  const orderSelect = root.querySelector<HTMLSelectElement>('#cube-order-select')!;
-  const btnOrderDec = root.querySelector<HTMLButtonElement>('#btn-order-dec')!;
-  const btnOrderInc = root.querySelector<HTMLButtonElement>('#btn-order-inc')!;
-  const btnScramble = root.querySelector<HTMLButtonElement>('#btn-scramble')!;
-  const btnAutoSolve = root.querySelector<HTMLButtonElement>('#btn-auto-solve')!;
-  const btnStepSolve = root.querySelector<HTMLButtonElement>('#btn-step-solve')!;
-  const btnUndo = root.querySelector<HTMLButtonElement>('#btn-undo')!;
-  const btnReset = root.querySelector<HTMLButtonElement>('#btn-reset')!;
-  const btnSound = root.querySelector<HTMLButtonElement>('#btn-sound')!;
-  const speedInput = root.querySelector<HTMLInputElement>('#solve-speed')!;
-  const speedLabel = root.querySelector<HTMLElement>('#solve-speed-label')!;
-  const depthWrap = root.querySelector<HTMLElement>('#layer-depth-wrap')!;
-  const depthPillsEl = root.querySelector<HTMLElement>('#layer-depth-pills')!;
-  const manualPad = root.querySelector<HTMLElement>('#manual-face-pad')!;
-
-  let disposed = false;
-  let currentOrder = DEFAULT_CUBE_ORDER;
-  let manualDepth = 1;
+export const mountRubikPage = defineDemo({
+  title: '高阶魔方', subtitle: 'RUBIK’S CUBE', settings: '魔方调节',
+  hint: '拖动贴片转层 · 拖动空白环视', exposure: 1.15,
+  minAspect: 0.87,
+}, (ui, renderer) => {
   const audio = new CubeAudio();
+  const params = { order: DEFAULT_CUBE_ORDER, speed: 300, sound: true };
+  let manualDepth = 1;
+  let cube: RubikCubeController;
+  let dragSession: DragSession | null = null;
 
-  // --- 1. Scene & Camera ---
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#060913');
 
@@ -224,29 +145,6 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
   );
   camera.position.set(5.4, 4.4, 6.2);
 
-  // --- 2. WebGPURenderer ---
-  const renderer = new THREE.WebGPURenderer({
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  container.appendChild(renderer.domElement);
-
-  await renderer.init();
-  if (disposed) {
-    audio.dispose();
-    renderer.dispose();
-    return { dispose: () => {} };
-  }
-
-  const isWebGPU = Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend);
-  badgeEl.textContent = isWebGPU ? 'WebGPU' : 'WebGL Fallback';
-  badgeEl.classList.toggle('fallback', !isWebGPU);
-
-  // --- 3. Studio IBL & Lights ---
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRoom = new RoomEnvironment();
   const envRT = pmrem.fromScene(envRoom, 0.04);
@@ -266,7 +164,6 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
   fillLight.position.set(-4, -5, 5);
   scene.add(fillLight);
 
-  // --- 4. OrbitControls ---
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
@@ -274,62 +171,90 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
   controls.minDistance = 4.6;
   controls.maxDistance = 14;
   controls.target.set(0, -0.1, 0);
+  ui.orbit(controls);
 
-  // --- 5. RenderPipeline + HDR Bloom ---
   const renderPipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const scenePassColor = scenePass.getTextureNode('output');
   const bloomPass = bloom(scenePassColor, 0.2, 0.4, 0.72);
   renderPipeline.outputNode = scenePassColor.add(bloomPass);
 
-  // --- 6. TSL 程序化展台地面 ---
   const floorGeo = new THREE.PlaneGeometry(14, 14);
   const floorMesh = new THREE.Mesh(floorGeo);
   floorMesh.rotation.x = -Math.PI * 0.5;
   floorMesh.position.y = -2.45;
   scene.add(floorMesh);
 
-  // --- 7. 状态渲染与手动面按钮构建 ---
-  let cube!: RubikCubeController;
-  let dragSession: DragSession | null = null;
-
-  const renderSnapshot = (snap: RubikStateSnapshot) => {
-    titleEl.textContent = `WebGPU · TSL Rubik's Cube (${snap.order}×${snap.order})`;
-    orderMetricEl.textContent = `${snap.order}×${snap.order}×${snap.order}`;
-
-    if (snap.mode === 'scrambling') {
-      statusEl.textContent = '打乱中…';
-      statusEl.className = 'status-busy';
-    } else if (snap.mode === 'solving') {
-      statusEl.textContent = '逐步还原中…';
-      statusEl.className = 'status-solving';
-    } else if (snap.solved) {
-      statusEl.textContent = '已还原';
-      statusEl.className = 'status-solved';
-    } else {
-      statusEl.textContent = '待还原';
-      statusEl.className = 'status-mixed';
+  const { panel } = ui;
+  panel.dock.setAttribute('aria-label', '魔方操作');
+  const scramble = panel.button('打乱', () => {
+    ui.resume();
+    audio.playUiTick();
+    cube.scramble(recommendedScrambleLength(params.order));
+  }, 'dice', panel.dock);
+  const solve = panel.button('自动还原', () => {
+    audio.playUiTick();
+    if (cube.getSnapshot().mode === 'solving' && !ui.paused) {
+      ui.pause();
+      return;
     }
+    ui.resume();
+    cube.startAutoSolve(params.speed);
+  }, 'play', panel.dock);
+  const step = panel.button('单步还原', () => {
+    ui.resume();
+    cube.stepSolveOnce();
+  }, 'step', panel.dock);
+  const undo = panel.button('撤销', () => { ui.resume(); cube.undo(); }, 'undo', panel.dock);
+  const fields = panel.bind(params, key => {
+    if (key === 'order') {
+      audio.playUiTick();
+      rebuildCube();
+    } else if (key === 'speed') cube.setSolveSpeed(params.speed);
+    else audio.setMuted(!params.sound);
+  });
+  const orders = Array.from({ length: MAX_CUBE_ORDER - MIN_CUBE_ORDER + 1 }, (_, i) => MIN_CUBE_ORDER + i);
+  fields.select('order', '魔方阶数', orders.map(n => [n, `${n} × ${n} × ${n}`]), ['降低阶数', '提高阶数']);
+  fields.range('speed', '每步时长', 120, 680, 20, ' ms');
+  fields.toggle('sound', '机械音效');
+  fields.shortcut('sound', '音效', 'sound');
 
-    lastMoveEl.textContent = snap.lastMoveLabel;
-    remainingEl.textContent = String(snap.remainingSolveSteps);
+  const manual = document.createElement('div');
+  manual.className = 'cube-manual';
+  manual.innerHTML = `
+    <div class="lab-row" id="layer-depth-wrap" hidden>转动层深<div id="layer-depth-pills"></div></div>
+    <div class="cube-pad" role="group" aria-label="手动转面"></div>
+    <p>U D L R F B 转面，按住 Shift 反转</p>
+    <p>X 打乱 · N 单步 · Z 撤销 · M 音效</p>
+    <h3>还原序列</h3><div class="solve-queue"></div>`;
+  panel.body.append(manual);
+  const depthWrap = manual.querySelector<HTMLElement>('#layer-depth-wrap')!;
+  const depthPillsEl = manual.querySelector<HTMLElement>('#layer-depth-pills')!;
+  const manualPad = manual.querySelector<HTMLElement>('.cube-pad')!;
+  const queueEl = manual.querySelector<HTMLElement>('.solve-queue')!;
+  panel.button('重置魔方', () => { audio.playUiTick(); cube.reset(); }, 'reset');
 
-    const busyScramble = snap.mode === 'scrambling';
-    btnScramble.disabled = busyScramble;
-    btnScramble.textContent = `打乱 (${recommendedScrambleLength(snap.order)}步)`;
-    btnAutoSolve.disabled = busyScramble || (snap.solved && snap.mode !== 'solving');
-    btnAutoSolve.textContent = snap.mode === 'solving' ? '暂停还原' : '自动逐步还原';
-    btnStepSolve.disabled = busyScramble || snap.solved;
-    btnUndo.disabled = snap.mode !== 'idle' || snap.moveCount === 0;
-    btnOrderDec.disabled = snap.order <= MIN_CUBE_ORDER;
-    btnOrderInc.disabled = snap.order >= MAX_CUBE_ORDER;
-
+  function renderSnapshot(snap: RubikStateSnapshot, paused = ui.paused) {
+    const busy = snap.mode === 'scrambling';
+    const solving = snap.mode === 'solving';
+    const turning = snap.turning && !busy && !solving;
+    const status = paused && snap.turning ? '已暂停' : busy ? '打乱中' : solving ? '还原中'
+      : turning ? '转动中' : snap.solved ? '已还原' : '待还原';
+    ui.metric.textContent = `${snap.order} 阶 · ${status}`;
+    if (snap.solved) ui.caption.textContent = `外壳 ${snap.cubieCount} 块`;
+    else if (busy || turning) ui.caption.textContent = `当前 ${snap.lastMoveLabel}`;
+    else ui.caption.textContent = `当前 ${snap.lastMoveLabel} · 剩余 ${snap.remainingSolveSteps} 步`;
+    scramble.disabled = busy || turning;
+    scramble.title = `随机打乱 ${recommendedScrambleLength(snap.order)} 步`;
+    solve.disabled = busy || turning || snap.solved;
+    solve.innerHTML = solving && !paused ? icon('pause') + '暂停还原'
+      : icon('play') + (solving ? '继续还原' : '自动还原');
+    solve.setAttribute('aria-pressed', String(solving));
+    step.disabled = busy || turning || snap.solved;
+    undo.disabled = snap.turning || snap.moveCount === 0;
+    for (const btn of manualPad.querySelectorAll('button')) btn.disabled = busy;
     if (snap.solvePlan.length === 0) {
-      queueEl.innerHTML = `<span class="queue-empty">${
-        snap.mode === 'scrambling'
-          ? `正在生成 ${snap.order} 阶随机打乱状态…`
-          : `魔方已处于完整还原状态（外壳 ${snap.cubieCount} 块）`
-      }</span>`;
+      queueEl.textContent = busy ? '正在打乱…' : snap.solved ? '已还原' : '正在转动…';
     } else {
       const start = Math.max(0, snap.currentStepIndex - 2);
       const visible = snap.solvePlan.slice(start, start + 14);
@@ -351,76 +276,50 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
       const moreTag = moreCount > 0 ? `<span class="queue-more">+${moreCount}</span>` : '';
       queueEl.innerHTML = pills + moreTag;
     }
-  };
+  }
 
-  const renderManualControls = () => {
-    const maxDepth = Math.floor(currentOrder / 2);
-    if (manualDepth > maxDepth) {
-      manualDepth = 1;
+  function turn(move: CubeMove) {
+    if (cube.getSnapshot().mode === 'scrambling') return;
+    ui.resume();
+    cube.manualMove(move);
+  }
+  function renderManualControls() {
+    const maxDepth = Math.floor(params.order / 2);
+    depthWrap.hidden = maxDepth < 2;
+    depthPillsEl.replaceChildren();
+    for (let d = 1; d <= maxDepth; d++) {
+      const pill = panel.button(d === 1 ? '外层' : `${d} 层`, () => {
+        manualDepth = d;
+        audio.playUiTick();
+        renderManualControls();
+        depthPillsEl.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      }, undefined, depthPillsEl);
+      pill.setAttribute('aria-pressed', String(d === manualDepth));
     }
-
-    // 4 阶及以上开放层深切换（1 = 外层, 2 = 第二层, ...）
-    if (maxDepth >= 2) {
-      depthWrap.hidden = false;
-      depthPillsEl.replaceChildren();
-      for (let d = 1; d <= maxDepth; d++) {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = `depth-pill${d === manualDepth ? ' active' : ''}`;
-        pill.textContent = d === 1 ? '1外' : `${d}层`;
-        pill.title = d === 1 ? '外层旋转' : `距外表面第 ${d} 层内切片`;
-        pill.addEventListener('click', () => {
-          manualDepth = d;
-          audio.playUiTick();
-          renderManualControls();
-        });
-        depthPillsEl.appendChild(pill);
-      }
-    } else {
-      depthWrap.hidden = true;
-    }
-
     manualPad.replaceChildren();
+    const busy = cube.getSnapshot().mode === 'scrambling';
     const prefix = manualDepth > 1 ? String(manualDepth) : '';
+    for (const clockwise of [true, false]) {
+      for (const face of OUTER_FACES) {
+        const label = prefix + face + (clockwise ? '' : '′');
+        const btn = panel.button(label, () => {
+          turn(createFaceMove(face, clockwise, params.order, manualDepth));
+        }, undefined, manualPad);
+        btn.disabled = busy;
+        btn.title = label + (clockwise ? ' 顺时针 90°' : ' 逆时针 90°');
+      }
+    }
+  }
 
-    OUTER_FACES.forEach((face: OuterFaceName) => {
-      const cwBtn = document.createElement('button');
-      cwBtn.type = 'button';
-      cwBtn.className = 'face-btn';
-      cwBtn.textContent = `${prefix}${face}`;
-      cwBtn.title = `${prefix}${face} 顺时针 90°`;
-      cwBtn.addEventListener('click', () => {
-        cube.manualMove(createFaceMove(face, true, currentOrder, manualDepth));
-      });
-
-      const ccwBtn = document.createElement('button');
-      ccwBtn.type = 'button';
-      ccwBtn.className = 'face-btn ccw';
-      ccwBtn.textContent = `${prefix}${face}'`;
-      ccwBtn.title = `${prefix}${face}' 逆时针 90°`;
-      ccwBtn.addEventListener('click', () => {
-        cube.manualMove(createFaceMove(face, false, currentOrder, manualDepth));
-      });
-
-      manualPad.append(cwBtn, ccwBtn);
-    });
-  };
-
-  const rebuildCube = (nextOrder: number) => {
-    const clamped = Math.max(MIN_CUBE_ORDER, Math.min(MAX_CUBE_ORDER, Math.round(nextOrder)));
+  function rebuildCube() {
     dragSession = null;
     controls.enabled = true;
-
     if (cube) {
       scene.remove(cube.root);
       cube.dispose();
     }
-
-    currentOrder = clamped;
     manualDepth = 1;
-    orderSelect.value = String(clamped);
-
-    cube = createRubikCube(clamped, {
+    cube = createRubikCube(params.order, {
       onTurnStart: (_move, source, stepIndex, totalSteps) => {
         if (source === 'scramble') {
           audio.playScrambleTick();
@@ -436,76 +335,16 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
       onStateChange: renderSnapshot,
     });
 
-    cube.setSolveSpeed(Number(speedInput.value));
+    cube.setSolveSpeed(params.speed);
     scene.add(cube.root);
     floorMesh.material = cube.materials.floorMaterial;
 
     renderManualControls();
     renderSnapshot(cube.getSnapshot());
-  };
+  }
+  rebuildCube();
 
-  rebuildCube(DEFAULT_CUBE_ORDER);
-
-  // --- 8. 控件事件 ---
-  orderSelect.addEventListener('change', () => {
-    audio.playUiTick();
-    rebuildCube(Number(orderSelect.value));
-  });
-
-  btnOrderDec.addEventListener('click', () => {
-    if (currentOrder <= MIN_CUBE_ORDER) return;
-    audio.playUiTick();
-    rebuildCube(currentOrder - 1);
-  });
-
-  btnOrderInc.addEventListener('click', () => {
-    if (currentOrder >= MAX_CUBE_ORDER) return;
-    audio.playUiTick();
-    rebuildCube(currentOrder + 1);
-  });
-
-  btnScramble.addEventListener('click', () => {
-    audio.playUiTick();
-    cube.scramble(recommendedScrambleLength(currentOrder));
-  });
-
-  btnAutoSolve.addEventListener('click', () => {
-    audio.playUiTick();
-    const snap = cube.getSnapshot();
-    if (snap.mode === 'solving') {
-      cube.pauseAutoSolve();
-    } else {
-      cube.startAutoSolve(Number(speedInput.value));
-    }
-  });
-
-  btnStepSolve.addEventListener('click', () => {
-    cube.stepSolveOnce();
-  });
-
-  btnUndo.addEventListener('click', () => {
-    cube.undo();
-  });
-
-  btnReset.addEventListener('click', () => {
-    audio.playUiTick();
-    cube.reset();
-  });
-
-  btnSound.addEventListener('click', () => {
-    const muted = audio.toggleMute();
-    btnSound.textContent = muted ? '音效: 关' : '音效: 开';
-    btnSound.classList.toggle('muted', muted);
-    btnSound.setAttribute('aria-pressed', String(muted));
-  });
-
-  speedInput.addEventListener('input', () => {
-    const val = Number(speedInput.value);
-    speedLabel.textContent = `${val}ms`;
-    cube.setSolveSpeed(val);
-  });
-
-  // --- 9. 3D 魔方面直接拖拽拧动 ---
+  // Pick the slice before OrbitControls starts a camera drag.
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
 
@@ -566,7 +405,7 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
 
     if (move) {
       dragSession.committed = true;
-      cube.manualMove(move);
+      turn(move);
     }
   };
 
@@ -579,92 +418,53 @@ export async function mountRubikPage(root: HTMLElement): Promise<PageInstance> {
     controls.enabled = true;
   };
 
-  renderer.domElement.addEventListener('pointerdown', onPointerDown);
-  renderer.domElement.addEventListener('pointermove', onPointerMove);
-  renderer.domElement.addEventListener('pointerup', endDrag);
-  renderer.domElement.addEventListener('pointercancel', endDrag);
+  const { signal } = ui;
+  renderer.domElement.addEventListener('pointerdown', onPointerDown, { capture: true, signal });
+  renderer.domElement.addEventListener('pointermove', onPointerMove, { signal });
+  renderer.domElement.addEventListener('pointerup', endDrag, { signal });
+  renderer.domElement.addEventListener('pointercancel', endDrag, { signal });
+  renderer.domElement.addEventListener('lostpointercapture', endDrag, { signal });
 
-  // --- 10. 键盘快捷键 ---
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLTextAreaElement ||
-      e.target instanceof HTMLSelectElement
-    ) {
-      return;
-    }
-
-    const key = e.key.toUpperCase();
-
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.isComposing) return;
+    if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable], a')) return;
+    const key = event.key.toUpperCase();
     if (OUTER_FACES.includes(key as OuterFaceName)) {
-      e.preventDefault();
-      cube.manualMove(createFaceMove(key as OuterFaceName, !e.shiftKey, currentOrder, manualDepth));
-      return;
+      event.preventDefault();
+      turn(createFaceMove(key as OuterFaceName, !event.shiftKey, params.order, manualDepth));
+    } else if (key === 'N') step.click();
+    else if (key === 'X') scramble.click();
+    else if (key === 'Z') undo.click();
+    else if (key === 'M') {
+      params.sound = !params.sound;
+      audio.setMuted(!params.sound);
+      panel.refresh();
     }
-
-    if (e.code === 'Space') {
-      e.preventDefault();
-      const snap = cube.getSnapshot();
-      if (snap.mode === 'solving') {
-        cube.pauseAutoSolve();
-      } else {
-        cube.startAutoSolve(Number(speedInput.value));
-      }
-    } else if (key === 'N') {
-      cube.stepSolveOnce();
-    } else if (key === 'X') {
-      cube.scramble(recommendedScrambleLength(currentOrder));
-    } else if (key === 'Z') {
-      cube.undo();
-    } else if (key === 'M') {
-      const muted = audio.toggleMute();
-      btnSound.textContent = muted ? '音效: 关' : '音效: 开';
-      btnSound.classList.toggle('muted', muted);
-      btnSound.setAttribute('aria-pressed', String(muted));
-    }
-  };
-  window.addEventListener('keydown', onKeyDown);
-
-  // --- 11. Resize ---
-  const onResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-  window.addEventListener('resize', onResize);
-
-  // --- 12. 渲染循环 ---
-  let lastTime = performance.now();
-
-  renderer.setAnimationLoop(() => {
-    if (disposed) return;
-    const now = performance.now();
-    const dt = (now - lastTime) / 1000;
-    lastTime = now;
-
-    controls.update();
-    cube.update(dt);
-    renderPipeline.render();
-  });
+  }, { signal });
 
   return {
-    dispose: () => {
-      disposed = true;
-      renderer.setAnimationLoop(null);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('keydown', onKeyDown);
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerup', endDrag);
-      renderer.domElement.removeEventListener('pointercancel', endDrag);
-      controls.dispose();
+    defaults() {
+      // Changing order rebuilds the cube. Restoring settings must preserve a
+      // scramble, including the selected order and its move history.
+      params.speed = 300;
+      params.sound = true;
+      manualDepth = 1;
+      cube.setSolveSpeed(params.speed);
+      audio.setMuted(false);
+      renderManualControls();
+    },
+    pause(paused) { renderSnapshot(cube.getSnapshot(), paused); },
+    render(dt) {
+      if (dt > 0) cube.update(dt);
+      renderPipeline.render();
+    },
+    dispose() {
       renderPipeline.dispose();
       floorGeo.dispose();
       cube.dispose();
       envRT.dispose();
       pmrem.dispose();
       audio.dispose();
-      renderer.dispose();
     },
   };
-}
+});

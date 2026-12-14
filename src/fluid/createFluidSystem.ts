@@ -23,7 +23,6 @@ import {
   pow,
   sin,
   smoothstep,
-  time,
   uint,
   uniform,
   uv,
@@ -69,7 +68,7 @@ export interface FluidSystemHandle {
  *    采用固定子步长半隐式欧拉积分 + 6 面槽壁弹性碰撞。
  * 5. Sprite 伪 3D 球面法线着色：在片元中重建水滴球面法线，实现高光、菲涅尔与速度泡沫渐变。
  */
-export function createFluidSystem(params: FluidParams): FluidSystemHandle {
+export function createFluidSystem(params: FluidParams, time: THREE.Node<'float'>): FluidSystemHandle {
   const count = params.count;
 
   // --- 1. GPU Storage Buffers ---
@@ -448,6 +447,7 @@ export function createFluidSystem(params: FluidParams): FluidSystemHandle {
   };
 
   const dispose = () => {
+    for (const pass of [computeInit, computeClearGrid, computeBuildGrid, computeDensity, computeIntegrate]) pass.dispose();
     material.dispose();
     positionBuffer.dispose();
     velocityBuffer.dispose();

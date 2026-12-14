@@ -6,6 +6,8 @@ import { createWashTexture } from '../ink/terrainMath';
 import { DEFAULT_INK_PARAMS, INK_PALETTES, type InkParams, type InkThemeKey } from '../ink/types';
 import type { DemoDefinition } from '../demos/registry';
 import type { PageInstance } from '../router/createRouter';
+import { icon } from '../ui/icons';
+import { bindToolbar, toolbar } from '../ui/toolbar';
 import '../ink/ink.css';
 
 const sliders = [
@@ -13,21 +15,6 @@ const sliders = [
   ['rippleStrength', '江面波纹', 1.4], ['windSpeed', '江风流速', 1.8],
   ['inkOutline', '焦墨勾线', 1.5], ['inkBleed', '洇墨晕染', 1], ['paperGrain', '宣纸肌理', 1],
 ] as const;
-
-const icons = {
-  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
-  index: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-  reset: '<path d="M3.8 10a8.2 8.2 0 1 1 1.4 7M3.8 4.4V10h5.6"/>',
-  settings: '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/>',
-  pause: '<path stroke-width="3.4" d="M8.3 6v12m7.4-12v12"/>',
-  play: '<path fill="currentColor" d="M7 5v14l12-7z"/>',
-  hide: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
-  show: '<path d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/>',
-};
-
-function icon(key: keyof typeof icons) {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[key]}</svg>`;
-}
 
 export async function mountInkLandscapePage(
   root: HTMLElement, demos: ReadonlyArray<Pick<DemoDefinition, 'path' | 'title' | 'number'>>,
@@ -43,23 +30,11 @@ export async function mountInkLandscapePage(
       <h1>烟雨行舟</h1>
       <span aria-hidden="true">山水</span>
     </header>
-    <div class="ink-tools">
-      <button data-action="pause" title="暂停动画" aria-label="暂停动画">${icon('pause')}</button>
-      <button data-action="reset" title="重置视角" aria-label="重置视角">${icon('reset')}</button>
-      <button data-action="settings" title="画卷调节" aria-label="画卷调节" aria-controls="ink-settings" aria-expanded="false">${icon('settings')}</button>
-      <button popovertarget="ink-directory" title="实验目录" aria-label="实验目录">${icon('index')}</button>
-      <button data-action="hide" title="沉浸观赏" aria-label="沉浸观赏">${icon('hide')}</button>
-    </div>
-    <nav id="ink-directory" popover aria-label="实验目录">
-      <strong>实验目录</strong>
-      ${demos.map(demo => `<a href="${demo.path}" data-route="${demo.path}"
-        ${demo.path === location.pathname ? 'aria-current="page"' : ''}>
-        <span>${demo.number}</span>${demo.title}</a>`).join('')}
-    </nav>
+    ${toolbar('ink', demos, '画卷调节')}
     <aside id="ink-settings" aria-label="画卷调节" hidden>
       <div class="ink-panel-header"><strong>画卷调节</strong><button data-action="defaults">恢复默认</button></div>
       ${sliders.map(([id, label, max]) => `<label>${label}
-        <input data-param="${id}" type="range" min="0" max="${max}" step="0.01" value="${params[id]}">
+        <input data-param="${id}" aria-label="${label}" type="range" min="0" max="${max}" step="0.01" value="${params[id]}">
         <output>${params[id].toFixed(2)}</output>
       </label>`).join('')}
       <div class="ink-checks">
@@ -148,25 +123,10 @@ export async function mountInkLandscapePage(
   const observer = new ResizeObserver(resize);
   observer.observe(host);
 
-  const pause = get('button[data-action="pause"]');
-  const settings = get('button[data-action="settings"]');
-  const hide = get('button[data-action="hide"]');
-  const panel = get('#ink-settings');
-  const directory = get('#ink-directory');
-  directory.addEventListener('beforetoggle', event => {
-    if (event.newState === 'open') setPanel(false);
-  });
-  directory.onclick = () => directory.hidePopover();
   const controlsUI = view.querySelectorAll<HTMLInputElement>('input[data-param]');
   const themes = view.querySelectorAll<HTMLButtonElement>('[data-ink-theme]');
   const stats = get('#ink-performance');
   let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let immersive = false;
-  function setIcon(button: HTMLElement, key: keyof typeof icons, label: string) {
-    button.innerHTML = icon(key);
-    button.title = label;
-    button.setAttribute('aria-label', label);
-  }
   function applyAll(syncChromeTheme = true) {
     world.syncParams(params);
     post.syncParams(params);
@@ -183,32 +143,9 @@ export async function mountInkLandscapePage(
     });
     dirty = true;
   }
-  function setPaused(value: boolean) {
-    paused = value;
-    setIcon(pause, paused ? 'play' : 'pause', paused ? '播放动画' : '暂停动画');
-    dirty = true;
-  }
-  function setPanel(open: boolean) {
-    panel.hidden = !open;
-    settings.setAttribute('aria-expanded', String(open));
-  }
-  function immerse(active: boolean) {
-    immersive = active;
-    view.classList.toggle('immersive', active);
-    setIcon(hide, active ? 'show' : 'hide', active ? '退出沉浸观赏' : '沉浸观赏');
-    setPanel(false);
-  }
-  function onKey(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      if (immersive) immerse(false);
-      else setPanel(false);
-    }
-  }
-  window.addEventListener('keydown', onKey);
   // Wheel and pinch events can complete a camera update between frames.
   controls.addEventListener('change', () => { dirty = true; });
   controls.addEventListener('start', () => {
-    setPanel(false);
     if (params.autoOrbit) {
       params.autoOrbit = false;
       applyAll();
@@ -263,24 +200,26 @@ export async function mountInkLandscapePage(
     else if (key !== 'theme') params[key] = input.valueAsNumber;
     applyAll();
   }));
-  get('[data-action="defaults"]').onclick = () => {
-    Object.assign(params, DEFAULT_INK_PARAMS, { theme: params.theme });
-    applyAll();
-  };
-  pause.onclick = () => setPaused(!paused);
-  settings.onclick = () => setPanel(Boolean(panel.hidden));
-  hide.onclick = () => immerse(!immersive);
-  get('[data-action="reset"]').onclick = () => {
-    params.autoOrbit = false;
-    controls.autoRotate = false;
-    // Consume any remaining drag inertia before restoring the saved view.
-    controls.enableDamping = false;
-    controls.update();
-    controls.reset();
-    controls.enableDamping = true;
-    applyAll();
-  };
-  setPaused(paused);
+  const tools = bindToolbar(view, {
+    onPause(value) {
+      paused = value;
+      dirty = true;
+      stats.textContent = value ? '已暂停' : '… FPS';
+    },
+    onDefaults() {
+      Object.assign(params, DEFAULT_INK_PARAMS, { theme: params.theme });
+      applyAll();
+    },
+    onReset() {
+      params.autoOrbit = false;
+      controls.autoRotate = false;
+      controls.enableDamping = false;
+      controls.update();
+      controls.reset();
+      controls.enableDamping = true;
+      applyAll();
+    },
+  });
   applyAll();
 
   let last = performance.now();
@@ -346,7 +285,7 @@ export async function mountInkLandscapePage(
     dispose() {
       renderer.setAnimationLoop(null);
       observer.disconnect();
-      window.removeEventListener('keydown', onKey);
+      tools.dispose();
       controls.dispose();
       post.dispose();
       world.dispose();

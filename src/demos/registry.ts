@@ -22,6 +22,10 @@ export const DEMO_CATEGORY_LABELS: Record<'all' | DemoCategory, string> = {
   shader: '光影圣典 · Shader',
 };
 
+export type DemoMount = (
+  root: HTMLElement, demos: readonly DemoDefinition[], current: DemoDefinition,
+) => ReturnType<PageMountFn>;
+
 export interface DemoDefinition {
   id: string;
   path: `/${string}`;
@@ -48,7 +52,7 @@ export interface DemoDefinition {
     | 'ocean'
     | 'generic';
   pageTitle: string;
-  mount: PageMountFn;
+  mount: DemoMount;
 }
 
 /**
@@ -56,7 +60,7 @@ export interface DemoDefinition {
  * 后续新增任意图形学实验，只需：
  * 1. 在 src/pages/ 下实现一个返回 { dispose() } 的 mount 函数；
  * 2. 在此数组追加一条 DemoDefinition；
- * 路由、主页展示卡片、分类筛选、顶部快速切换器均会自动接入。
+ * 路由、主页展示卡片、分类筛选、实验目录均会自动接入。
  */
 export const DEMO_REGISTRY: DemoDefinition[] = [
   {
@@ -237,7 +241,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#c83e2b',
     previewVariant: 'ink',
     pageTitle: 'Hololith Forge · 水墨山水 · 烟雨行舟',
-    mount: root => mountInkLandscapePage(root, DEMO_REGISTRY),
+    mount: mountInkLandscapePage,
   },
   {
     id: 'ocean',
@@ -252,7 +256,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#5ddbd5',
     previewVariant: 'ocean',
     pageTitle: 'Hololith Forge · WebGPU FFT 频谱海洋',
-    mount: root => mountOceanPage(root, DEMO_REGISTRY),
+    mount: mountOceanPage,
   },
 ];
 

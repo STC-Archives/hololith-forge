@@ -8,15 +8,6 @@ if (!pageRoot) {
   throw new Error('Missing #page-root container');
 }
 
-const demoNav = document.getElementById('demo-nav');
-const demoSwitcher = document.getElementById('demo-switcher-select') as HTMLSelectElement | null;
-
-if (demoSwitcher) {
-  demoSwitcher.innerHTML = DEMO_REGISTRY.map(
-    (demo) => `<option value="${demo.path}">STC-${demo.number} · ${demo.title}</option>`,
-  ).join('');
-}
-
 const routes: RouteEntry[] = [
   {
     path: '/',
@@ -26,7 +17,7 @@ const routes: RouteEntry[] = [
   ...DEMO_REGISTRY.map((demo) => ({
     path: demo.path,
     title: demo.pageTitle,
-    mount: demo.mount,
+    mount: (root: HTMLElement) => demo.mount(root, DEMO_REGISTRY, demo),
   })),
 ];
 
@@ -35,21 +26,8 @@ const router = createRouter({
   defaultPath: '/',
   routes,
   onRouteChange: (path) => {
-    const isHome = path === '/';
-    document.body.classList.toggle('is-home', isHome);
-    if (demoNav) {
-      demoNav.hidden = isHome;
-    }
-    if (demoSwitcher && !isHome) {
-      demoSwitcher.value = path;
-    }
+    document.body.classList.toggle('is-home', path === '/');
   },
 });
-
-if (demoSwitcher) {
-  demoSwitcher.addEventListener('change', () => {
-    router.navigate(demoSwitcher.value);
-  });
-}
 
 void router.start();

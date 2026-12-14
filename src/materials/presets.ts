@@ -19,7 +19,6 @@ import {
   pow,
   sin,
   smoothstep,
-  time,
   uniform,
   uv,
   vec2,
@@ -110,7 +109,7 @@ export interface MaterialStudioBundle {
 /**
  * 构建 6 种纯 TSL 程序化 PBR 材质（零外部贴图），共享实时可调参数。
  */
-export function createMaterialStudioBundle(): MaterialStudioBundle {
+export function createMaterialStudioBundle(time: THREE.Node<'float'>): MaterialStudioBundle {
   const uScale = uniform(1.0);
   const uRoughnessBias = uniform(0.0);
   const uEmissiveGain = uniform(1.0);
@@ -146,7 +145,8 @@ export function createMaterialStudioBundle(): MaterialStudioBundle {
     metalness: 0.35,
     iridescence: 1.0,
     iridescenceIOR: 1.48,
-    iridescenceThicknessRange: [180, 560],
+    iridescenceThicknessMinimum: 180,
+    iridescenceThicknessMaximum: 560,
     clearcoat: 1.0,
     clearcoatRoughness: 0.06,
   });

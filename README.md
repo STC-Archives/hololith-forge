@@ -36,6 +36,17 @@ pnpm dev
 
 打开浏览器访问 `http://localhost:5173/`（推荐使用 Chrome / Edge / Safari Technology Preview 等支持 WebGPU 的浏览器）。
 
+### 通用操作
+
+每个实验的左上角都能返回首页。右上角从左到右依次是暂停或继续、重置视角、调节面板、实验目录和沉浸观赏。底部中央切换预设或执行当前实验的常用操作。打开调节面板会收起目录，点击画布或按 `Esc` 可以收起面板。
+
+- 画布上按空格暂停或继续，按 `H` 切换沉浸观赏，按 `Esc` 退出。启用系统的“减少动态效果”后，进入实验时默认暂停。
+- 调节面板里的恢复按钮会保留当前预设。暂停时仍可改变视角和调节参数。
+- 魔方的“恢复默认”保留当前阶数和操作记录。“重置魔方”会清空记录。底栏可打乱、自动还原、单步还原或撤销。
+- 反应扩散的第二个工具用于重新播种。暂停后仍可在画布上绘制图案。
+
+运行开发服务后，在支持 WebGPU 的浏览器中打开 [Demo 操作检查](http://localhost:5173/tests/demo-ui.html)，可依次检查全部实验的工具、面板、目录以及桌面和手机横竖屏布局。
+
 ### STC-13 · 频谱海洋
 
 打开 [频谱海洋](http://localhost:5173/ocean)，拖动环视，滚轮或双指缩放。选“晴海”后点“俯瞰海面”能看清浅水中的光斑。切到“风暴”观察波峰破碎。空格暂停或继续，`H` 隐藏界面，`Esc` 返回。
@@ -48,6 +59,5 @@ WebGPU 在 228 m、33 m、4.8 m 三个周期上分别求解 256² 个频率样�
 
 ## 归档新 STC 蓝图
 
-项目采用数据驱动注册架构，新增一个图形学实验只需两步：
-1. 在 `src/pages/` 新增挂载函数（返回 `{ dispose() }`，确保切换路由时释放显存与事件监听）；
-2. 在 [src/demos/registry.ts](file:///Users/horus/sideproject/computer-graphics/src/demos/registry.ts) 的 `DEMO_REGISTRY` 追加一条配置，主页画廊、分类统计、搜索、路由与实验内顶部快速切换器均会自动接入。
+1. 在 `src/pages/` 中使用 [defineDemo](src/ui/demoPage.ts) 创建页面。可参考[光线步进](src/pages/raymarchingPage.ts)绑定参数、预设和相机。在 `dispose` 中释放场景资源。自定义布局可直接复用[工具栏](src/ui/toolbar.ts)。
+2. 在 [DEMO_REGISTRY](src/demos/registry.ts) 追加实验配置，用 `accent` 指定主题色。主页画廊、分类统计、搜索、路由和实验目录会自动接入。

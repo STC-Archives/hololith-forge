@@ -136,6 +136,7 @@ export interface RubikStateSnapshot {
   order: number;
   cubieCount: number;
   solved: boolean;
+  turning: boolean;
   mode: CubeActivityMode;
   moveCount: number;
   remainingSolveSteps: number;

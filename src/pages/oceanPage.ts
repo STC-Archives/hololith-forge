@@ -2,7 +2,9 @@ import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { DemoDefinition } from '../demos/registry';
 import type { PageInstance } from '../router/createRouter';
-import { icon, oceanInterface, sliders } from '../ocean/interface';
+import { icon } from '../ui/icons';
+import { bindToolbar } from '../ui/toolbar';
+import { oceanInterface, sliders } from '../ocean/interface';
 import { DEFAULT_WEATHER, WEATHER, heightRange, type WeatherKey, type OceanParams } from '../ocean/weather';
 import '../ocean/ocean.css';
 
@@ -53,14 +55,13 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
   controls.enablePan = false;
   controls.update();
 
-  const settings = action('settings'), panel = get('#sea-settings'), directory = get('#sea-directory');
-  const pause = action('pause'), hide = action('hide'), aerial = action('aerial');
+  const aerial = action('aerial');
   const presets = view.querySelectorAll<HTMLButtonElement>('[data-sea]');
   const layers = view.querySelectorAll<HTMLButtonElement>('[data-layer]');
   let key = DEFAULT_WEATHER;
   const target: OceanParams = { ...WEATHER[key].params };
   const params = { ...target };
-  let dirty = true, paused = reduced.matches, immersive = false;
+  let dirty = true, paused = reduced.matches;
   let transition = 0;
   let move: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number } | null = null;
   let last = performance.now(), metricTime = last, frames = 0;
@@ -103,15 +104,8 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     world.layer.value = 0;
     refresh();
   }
-  function setPanel(open: boolean) {
-    settings.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
-  }
   function setPaused(next: boolean) {
     paused = next;
-    pause.title = paused ? '继续模拟' : '暂停模拟';
-    pause.setAttribute('aria-label', pause.title);
-    pause.innerHTML = icon(paused ? 'play' : 'pause');
     if (paused && transition > 0) {
       transition = 0;
       Object.assign(params, target);
@@ -122,15 +116,6 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     metricTime = last = performance.now();
     fps.textContent = paused ? '已暂停' : '… FPS';
   }
-  function immerse(active: boolean) {
-    setPanel(false);
-    if (directory.matches(':popover-open')) directory.hidePopover();
-    immersive = active;
-    view.classList.toggle('immersive', active);
-    hide.title = active ? '退出沉浸观赏' : '沉浸观赏';
-    hide.setAttribute('aria-label', hide.title);
-    hide.innerHTML = icon(active ? 'show' : 'hide');
-  }
   function flyTo(destination: THREE.Vector3) {
     controls.enableDamping = false;
     controls.update();
@@ -138,34 +123,16 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     move = { from: camera.position.clone().sub(controls.target), to: destination, elapsed: reduced.matches ? 1 : 0 };
     dirty = true;
   }
-  function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      if (immersive) immerse(false);
-      else setPanel(false);
-    }
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLAnchorElement || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    if (e.code === 'KeyH') immerse(!immersive);
-    if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      setPaused(!paused);
-    }
-  }
-  window.addEventListener('keydown', onKey);
+  const tools = bindToolbar(view, {
+    onPause: setPaused, onReset: () => flyTo(home), onDefaults: () => setWeather(key),
+  });
   controls.addEventListener('change', () => { dirty = true; });
-  controls.addEventListener('start', () => { move = null; setPanel(false); });
-  pause.onclick = () => setPaused(!paused);
-  hide.onclick = () => immerse(!immersive);
-  settings.onclick = () => setPanel(Boolean(panel.hidden));
-  directory.onbeforetoggle = event => { if (event.newState === 'open') setPanel(false); };
-  directory.onclick = () => directory.hidePopover();
-  action('reset').onclick = () => flyTo(home);
-  action('defaults').onclick = () => setWeather(key);
+  controls.addEventListener('start', () => { move = null; });
   aerial.onclick = () => flyTo(controls.getPolarAngle() < 0.91 ? home : overhead);
   presets.forEach(btn => { btn.onclick = () => setWeather(btn.dataset.sea as WeatherKey); });
   layers.forEach(btn => {
     btn.onclick = () => { world.layer.value = Number(btn.dataset.layer); refresh(); };
   });
-  setPaused(paused);
   refresh();
 
   const resize = () => {
@@ -213,7 +180,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
     const above = controls.getPolarAngle() < 0.91;
     if (aerial.dataset.above !== String(above)) {
       aerial.dataset.above = String(above);
-      aerial.innerHTML = above ? icon('surface') + '回到海面' : icon('aerial') + '俯瞰海面';
+      aerial.innerHTML = above ? icon('wave') + '回到海面' : icon('aerial') + '俯瞰海面';
     }
     const bearing = params.direction + THREE.MathUtils.radToDeg(controls.getAzimuthalAngle());
     const rotation = `rotate(${bearing.toFixed(2)})`;
@@ -240,7 +207,7 @@ export async function mountOceanPage(root: HTMLElement, demos: readonly DemoDefi
   return {
     dispose() {
       renderer.setAnimationLoop(null);
-      window.removeEventListener('keydown', onKey);
+      tools.dispose();
       observer.disconnect();
       controls.dispose();
       world.dispose();

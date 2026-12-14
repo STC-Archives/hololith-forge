@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>STC · Demo 操作检查</title>
+<style>
+  body { color-scheme: dark; background: #080e18; color: #e6eeff; }
+  iframe { border: 0; }
+</style>
+<pre id="result" role="status"></pre>
+<iframe title="待测实验"></iframe>
+<script type="module">
+import { DEMO_REGISTRY } from '../src/demos/registry.ts';
+
+const result = document.querySelector('#result');
+const frame = document.querySelector('iframe');
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const get = selector => frame.contentDocument.querySelector(selector);
+const action = name => get(`[data-action="${name}"]`);
+const key = code => frame.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { code, key: code }));
+const check = (condition, message) => { if (!condition) throw new Error(message); };
+
+async function checkPage(demo) {
+  const deadline = performance.now() + 20000;
+  while (frame.contentWindow.location.pathname !== demo.path ||
+         !action('pause')?.ariaLabel.endsWith('模拟') || get('.lab-loading:not([hidden]), .sea-loading:not([hidden])')) {
+    check(!action('pause')?.disabled, get('.lab-loading')?.textContent);
+    check(performance.now() < deadline, '等待图形初始化超时');
+    await nextFrame();
+  }
+  const doc = frame.contentDocument;
+  const tools = [...doc.querySelectorAll('[aria-label="实验工具"] button')];
+  const panel = get('aside[id$="-settings"]');
+  const directory = get('nav[popover]');
+  check(tools.map(btn => btn.dataset.action).join() === 'pause,reset,settings,index,hide', '工具顺序');
+  check(tools.every(btn => btn.ariaLabel) && doc.querySelectorAll('canvas').length === 1, '工具名称与画布');
+  check(directory.querySelectorAll('a').length === DEMO_REGISTRY.length, '目录条目');
+  check(directory.querySelector('[aria-current="page"]')?.pathname === demo.path, '当前实验');
+  check(panel.hidden && !directory.matches(':popover-open'), '初始面板状态');
+
+  const label = action('pause').ariaLabel;
+  action('pause').click();
+  check(action('pause').ariaLabel !== label, '切换暂停');
+  key('Space');
+  check(action('pause').ariaLabel === label, '空格恢复');
+  action('settings').click();
+  check(!panel.hidden && action('settings').ariaExpanded === 'true', '展开调节面板');
+  const slider = panel.querySelector('input[type="range"]');
+  const before = slider.value;
+  slider.value = before === slider.max ? slider.min : slider.max;
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  check(slider.value !== before, '调整滑杆');
+  action('defaults').click();
+  check(slider.value === before, '恢复当前预设');
+  action('index').click();
+  check(panel.hidden && directory.matches(':popover-open'), '打开目录时收起设置');
+  action('settings').click();
+  check(!panel.hidden && !directory.matches(':popover-open'), '打开设置时收起目录');
+  slider.focus();
+  slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  check(panel.hidden && doc.activeElement === action('settings'), '关闭设置后焦点归位');
+  action('hide').click();
+  check(!get('header').offsetHeight, '沉浸观赏');
+  key('Escape');
+  check(get('header').offsetHeight, '退出沉浸观赏');
+
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [667, 375]]) {
+    frame.width = width;
+    frame.height = height;
+    await nextFrame();
+    const heading = get('header').getBoundingClientRect();
+    const toolbar = tools[0].parentElement.getBoundingClientRect();
+    const dock = get('section[aria-label]').getBoundingClientRect();
+    check(heading.right <= toolbar.left && toolbar.right <= width, `${width}px 顶部工具重叠或越界`);
+    check(dock.x >= 0 && dock.right <= width && dock.bottom <= height, `${width}px 底部操作越界`);
+    action('settings').click();
+    const bounds = panel.getBoundingClientRect();
+    check(bounds.top >= toolbar.bottom && bounds.bottom <= dock.top, `${width}px 面板遮挡工具或预设`);
+    check(panel.scrollWidth <= panel.clientWidth, `${width}px 面板横向溢出`);
+    action('settings').click();
+  }
+}
+
+try {
+  frame.src = DEMO_REGISTRY[0].path;
+  for (const [i, demo] of DEMO_REGISTRY.entries()) {
+    result.textContent = `检查中 · ${demo.title}`;
+    if (i) {
+      action('index').click();
+      get(`nav a[href="${demo.path}"]`).click();
+    }
+    await checkPage(demo);
+  }
+  result.textContent = `PASS · ${DEMO_REGISTRY.length} 个实验的工具、设置、目录与响应式布局`;
+  frame.remove();
+} catch (error) {
+  result.textContent = `FAIL · ${frame.contentWindow.location.pathname} · ${error.message}`;
+  console.error(error);
+}
+</script>
+</html>

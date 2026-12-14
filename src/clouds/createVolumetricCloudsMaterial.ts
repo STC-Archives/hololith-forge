@@ -17,7 +17,6 @@ import {
   pow,
   smoothstep,
   texture3D,
-  time,
   uniform,
   uv,
   vec3,
@@ -68,7 +67,7 @@ export interface VolumetricCloudsHandle {
  * - Rayleigh/Mie 物理天光 + 双瓣 Henyey-Greenstein 银边前向散射 + 波光海面反射。
  */
 export function createVolumetricCloudsMaterial(
-  params: CloudsParams,
+  params: CloudsParams, time: THREE.Node<'float'>,
 ): VolumetricCloudsHandle {
   const volume = createCloudVolumeTexture();
 

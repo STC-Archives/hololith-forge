@@ -531,6 +531,8 @@ export function createPathTracer(params: PathTracerParams): PathTracerHandle {
     syncParams,
     setFrameIndex,
     dispose: () => {
+      computeReset.dispose();
+      computeTrace.dispose();
       material.dispose();
       accumBuffer.dispose();
     },

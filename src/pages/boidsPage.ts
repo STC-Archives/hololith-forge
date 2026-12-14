@@ -3,36 +3,17 @@ import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import GUI from 'lil-gui';
-import { createBoidsSystem, type BoidsSystemHandle } from '../boids/createBoidsSystem';
+import { createBoidsSystem } from '../boids/createBoidsSystem';
 import { DEFAULT_BOIDS_PARAMS, type BoidsParams } from '../boids/types';
-import type { PageInstance } from '../router/createRouter';
+import { defineDemo } from '../ui/demoPage';
+import { bindPointerField } from '../ui/pointer';
 
-export async function mountBoidsPage(root: HTMLElement): Promise<PageInstance> {
-  root.innerHTML = `
-    <div class="stage-canvas" id="boids-canvas-host"></div>
-    <aside class="hud" aria-label="Boids 群集状态面板">
-      <div class="hud-header">
-        <span class="badge" id="boids-backend-badge">INIT</span>
-        <h1>GPU Spatial Hash · Boids 3D</h1>
-      </div>
-      <div class="hud-metrics">
-        <div><span class="label">Boids</span><strong id="boids-count">-</strong></div>
-        <div><span class="label">Hash Cells</span><strong id="boids-cells">5,600</strong></div>
-        <div><span class="label">FPS</span><strong id="boids-fps">-</strong></div>
-      </div>
-      <p class="hud-hint">WebGPU 原子操作 O(N) 3D 空间哈希邻域搜索 · 移动鼠标触发 3D 捕食者惊散或食饵聚集</p>
-    </aside>
-  `;
-
-  const container = root.querySelector<HTMLElement>('#boids-canvas-host')!;
-  const badgeEl = root.querySelector<HTMLElement>('#boids-backend-badge')!;
-  const countEl = root.querySelector<HTMLElement>('#boids-count')!;
-  const cellsEl = root.querySelector<HTMLElement>('#boids-cells')!;
-  const fpsEl = root.querySelector<HTMLElement>('#boids-fps')!;
-
+export const mountBoidsPage = defineDemo({
+  title: '群集飞行', subtitle: 'BOIDS', settings: '群集调节',
+  hint: '移动指针影响群集 · 拖动环视', exposure: 1.1, requiresGPU: true,
+  minAspect: 1.27,
+}, (ui, renderer) => {
   const params: BoidsParams = { ...DEFAULT_BOIDS_PARAMS };
-  let disposed = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#040712');
@@ -44,26 +25,6 @@ export async function mountBoidsPage(root: HTMLElement): Promise<PageInstance> {
     180,
   );
   camera.position.set(0, 7.5, 22);
-
-  const renderer = new THREE.WebGPURenderer({
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  container.appendChild(renderer.domElement);
-
-  await renderer.init();
-  if (disposed) {
-    renderer.dispose();
-    return { dispose: () => {} };
-  }
-
-  const isWebGPU = Boolean((renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend);
-  badgeEl.textContent = isWebGPU ? 'WebGPU' : 'WebGL Fallback';
-  badgeEl.classList.toggle('fallback', !isWebGPU);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRoom = new RoomEnvironment();
@@ -92,7 +53,7 @@ export async function mountBoidsPage(root: HTMLElement): Promise<PageInstance> {
   controls.dampingFactor = 0.05;
   controls.minDistance = 7;
   controls.maxDistance = 46;
-  controls.autoRotate = params.autoRotate;
+  ui.orbit(controls, params);
   controls.autoRotateSpeed = 0.35;
 
   const renderPipeline = new THREE.RenderPipeline(renderer);
@@ -101,161 +62,59 @@ export async function mountBoidsPage(root: HTMLElement): Promise<PageInstance> {
   const bloomPass = bloom(scenePassColor, 0.22, 0.38, 0.78);
   renderPipeline.outputNode = scenePassColor.add(bloomPass);
 
-  let boids: BoidsSystemHandle | null = null;
-
-  const rebuildBoids = async () => {
-    if (disposed) return;
-    if (boids) {
+  let boids = createBoidsSystem(params, ui.time);
+  const start = () => {
+    scene.add(boids.mesh);
+    renderer.compute(boids.computeInit);
+    ui.metric.textContent = boids.count.toLocaleString('en-US') + ' 只';
+    ui.caption.textContent = boids.totalCells.toLocaleString('en-US') + ' 个空间网格';
+  };
+  start();
+  bindPointerField(renderer.domElement, camera, ui.signal, (pos, active) => boids.setPointer(pos, active));
+  const sync = () => {
+    if (boids.count !== params.count) {
       scene.remove(boids.mesh);
       boids.dispose();
-      boids = null;
+      boids = createBoidsSystem(params, ui.time);
+      start();
     }
-
-    const next = createBoidsSystem(params);
-    scene.add(next.mesh);
-    await renderer.computeAsync(next.computeInit);
-    if (disposed) {
-      scene.remove(next.mesh);
-      next.dispose();
-      return;
-    }
-    boids = next;
-    countEl.textContent = next.count.toLocaleString('en-US');
-    cellsEl.textContent = next.totalCells.toLocaleString('en-US');
+    boids.syncUniforms(params);
   };
-
-  await rebuildBoids();
-
-  // 3D 鼠标射线交互（投射到过原点且面向相机的平面）
-  const raycaster = new THREE.Raycaster();
-  const pointerNdc = new THREE.Vector2();
-  const interactionPlane = new THREE.Plane();
-  const planeNormal = new THREE.Vector3();
-  const hitPoint = new THREE.Vector3();
-  let pointerInside = false;
-
-  const onPointerMove = (e: PointerEvent) => {
-    pointerInside = true;
-    pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
-    pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    camera.getWorldDirection(planeNormal);
-    interactionPlane.setFromNormalAndCoplanarPoint(planeNormal, new THREE.Vector3(0, 0, 0));
-    raycaster.setFromCamera(pointerNdc, camera);
-    if (raycaster.ray.intersectPlane(interactionPlane, hitPoint)) {
-      boids?.setPointer(hitPoint, pointerInside);
-    }
-  };
-
-  const onPointerLeave = () => {
-    pointerInside = false;
-    boids?.setPointer(hitPoint, false);
-  };
-
-  renderer.domElement.addEventListener('pointermove', onPointerMove);
-  renderer.domElement.addEventListener('pointerleave', onPointerLeave);
-
-  // lil-gui 控制面板
-  const gui = new GUI({ title: 'Boids Spatial Hash Controls', width: 286 });
-  const sync = () => boids?.syncUniforms(params);
-
-  const scaleFolder = gui.addFolder('群集规模 (Flock)');
-  scaleFolder
-    .add(params, 'count', {
-      '4,000': 4_000,
-      '8,000': 8_000,
-      '12,000': 12_000,
-      '20,000': 20_000,
-      '32,000': 32_000,
-    })
-    .name('个体数量')
-    .onChange(() => {
-      void rebuildBoids();
-    });
-  scaleFolder.add(params, 'boidScale', 0.1, 0.35, 0.01).name('个体尺寸').onChange(sync);
-  scaleFolder
-    .add(
-      {
-        reset: () => {
-          if (boids) void renderer.computeAsync(boids.computeInit);
-        },
-      },
-      'reset',
-    )
-    .name('重置群集 (GPU Init)');
-
-  const ruleFolder = gui.addFolder('Reynolds 三大法则');
-  ruleFolder.add(params, 'perceptionRadius', 0.6, 2.8, 0.05).name('感知半径').onChange(sync);
-  ruleFolder.add(params, 'separationRadius', 0.25, 1.4, 0.03).name('排斥半径').onChange(sync);
-  ruleFolder.add(params, 'separationWeight', 0.2, 5.0, 0.05).name('分离权重 (Sep)').onChange(sync);
-  ruleFolder.add(params, 'alignmentWeight', 0.0, 4.0, 0.05).name('对齐权重 (Ali)').onChange(sync);
-  ruleFolder.add(params, 'cohesionWeight', 0.0, 4.0, 0.05).name('凝聚权重 (Coh)').onChange(sync);
-  ruleFolder.add(params, 'maxSpeed', 3.0, 12.0, 0.2).name('最大速度').onChange(sync);
-
-  const interactFolder = gui.addFolder('3D 捕食者/食饵交互');
-  interactFolder
-    .add(params, 'pointerBehavior', {
-      '捕食者惊散 (Predator)': 'predator',
-      '食饵吸引 (Food)': 'food',
-      '关闭 (Off)': 'off',
-    })
-    .name('鼠标行为')
-    .onChange(sync);
-  interactFolder.add(params, 'pointerRadius', 1.5, 9.0, 0.2).name('影响半径').onChange(sync);
-  interactFolder.add(params, 'pointerStrength', 5.0, 50.0, 1.0).name('作用力度').onChange(sync);
-  interactFolder.add(controls, 'autoRotate').name('相机自动环绕');
-
-  const onResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  };
-  window.addEventListener('resize', onResize);
-
-  let frames = 0;
-  let lastMetric = performance.now();
-
-  renderer.setAnimationLoop(() => {
-    if (disposed) return;
-    controls.update();
-
-    if (boids) {
-      // 3-Pass GPU Spatial Hashing Pipeline
-      renderer.compute(boids.computeClearGrid);
-      renderer.compute(boids.computeBuildGrid);
-      renderer.compute(boids.computeUpdate);
-    }
-
-    renderPipeline.render();
-
-    frames++;
-    const now = performance.now();
-    if (now - lastMetric >= 400) {
-      fpsEl.textContent = ((frames * 1000) / (now - lastMetric)).toFixed(0);
-      frames = 0;
-      lastMetric = now;
-    }
-  });
+  const fields = ui.panel.bind(params, sync);
+  fields.presets('pointerBehavior', '指针行为', [
+    ['predator', '捕食者惊散', 'repel'], ['food', '食饵吸引', 'attract'], ['off', '关闭干预', 'off'],
+  ]);
+  ui.panel.button('重置群集', () => renderer.compute(boids.computeInit), 'reset', ui.panel.quick);
+  fields.select('count', '个体数量', [4000, 8000, 12000, 20000, 32000].map(n => [n, n.toLocaleString('en-US')]));
+  fields.range('boidScale', '个体尺寸', 0.1, 0.35, 0.005);
+  fields.range('maxSpeed', '最大速度', 3, 12, 0.2);
+  fields.toggle('autoRotate', '自动环视');
+  fields.group('群集规则');
+  fields.range('perceptionRadius', '感知半径', 0.6, 2.8, 0.05);
+  fields.range('separationRadius', '排斥半径', 0.25, 1.4, 0.01);
+  fields.range('separationWeight', '分离权重', 0.2, 5, 0.05);
+  fields.range('alignmentWeight', '对齐权重', 0, 4, 0.05);
+  fields.range('cohesionWeight', '凝聚权重', 0, 4, 0.05);
+  fields.group('指针交互');
+  fields.range('pointerRadius', '影响半径', 1.5, 9, 0.1);
+  fields.range('pointerStrength', '作用力度', 5, 50, 1);
 
   return {
-    dispose: () => {
-      disposed = true;
-      renderer.setAnimationLoop(null);
-      window.removeEventListener('resize', onResize);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
-      gui.destroy();
-      controls.dispose();
+    defaults() {
+      Object.assign(params, DEFAULT_BOIDS_PARAMS, { pointerBehavior: params.pointerBehavior });
+      sync();
+    },
+    render(dt) {
+      if (dt > 0) renderer.compute([boids.computeClearGrid, boids.computeBuildGrid, boids.computeUpdate]);
+      renderPipeline.render();
+    },
+    dispose() {
       renderPipeline.dispose();
       boundsWire.geometry.dispose();
-      (boundsWire.material as THREE.Material).dispose();
-      if (boids) {
-        scene.remove(boids.mesh);
-        boids.dispose();
-        boids = null;
-      }
+      boundsWire.material.dispose();
+      boids.dispose();
       envRT.dispose();
       pmrem.dispose();
-      renderer.dispose();
     },
   };
-}
+});

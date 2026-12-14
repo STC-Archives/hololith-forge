@@ -32,6 +32,7 @@ export interface ReactionDiffusionHandle {
   material: THREE.MeshBasicNodeMaterial;
   gridSize: number;
   computeInit: THREE.ComputeNode;
+  computeBrush: THREE.ComputeNode;
   computeStepAtoB: THREE.ComputeNode;
   computeStepBtoA: THREE.ComputeNode;
   syncParams: (params: ReactionParams) => void;
@@ -96,6 +97,20 @@ export function createReactionDiffusion(
     stateB.element(idx).assign(val);
   })().compute(CELL_COUNT);
 
+  const insideBrush = (idx: THREE.Node<'uint'>) => {
+    const x = idx.mod(uint(RD_SIZE)).toFloat().div(RD_SIZE);
+    const y = idx.div(uint(RD_SIZE)).toFloat().div(RD_SIZE);
+    const d = vec2(x, y).sub(uBrushPos);
+    return length(d.sub(floor(d.add(0.5)))).lessThan(uBrushRadius);
+  };
+  // A paused stroke edits only the displayed buffer. The next simulation
+  // step reads A and completely rewrites B.
+  const computeBrush = Fn(() => {
+    If(insideBrush(instanceIndex), () => {
+      stateA.element(instanceIndex).assign(vec2(0.48, 0.28));
+    });
+  })().compute(CELL_COUNT);
+
   // --- 2. Ping-Pong Gray-Scott 9 点拉普拉斯步进 ---
   const createStepPass = (src: typeof stateA, dst: typeof stateA) =>
     Fn(() => {
@@ -141,10 +156,7 @@ export function createReactionDiffusion(
 
       // 鼠标交互式化学画笔：实时向光标区域注入 V 试剂
       If(uBrushActive.greaterThan(0.5), () => {
-        const fx = ix.toFloat().div(RD_SIZE);
-        const fy = iy.toFloat().div(RD_SIZE);
-        const bDist = length(vec2(fx.sub(uBrushPos.x), fy.sub(uBrushPos.y)));
-        If(bDist.lessThan(uBrushRadius), () => {
+        If(insideBrush(idx), () => {
           nextU.assign(0.48);
           nextV.assign(0.28);
         });
@@ -255,6 +267,7 @@ export function createReactionDiffusion(
   };
 
   const dispose = () => {
+    for (const pass of [computeInit, computeBrush, computeStepAtoB, computeStepBtoA]) pass.dispose();
     material.dispose();
     stateA.dispose();
     stateB.dispose();
@@ -264,6 +277,7 @@ export function createReactionDiffusion(
     material,
     gridSize: RD_SIZE,
     computeInit,
+    computeBrush,
     computeStepAtoB,
     computeStepBtoA,
     syncParams,

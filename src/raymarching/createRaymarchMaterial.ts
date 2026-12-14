@@ -21,7 +21,6 @@ import {
   reflect,
   sin,
   smoothstep,
-  time,
   uniform,
   uv,
   vec2,
@@ -81,7 +80,7 @@ export interface RaymarchMaterialHandle {
  * - 半影软阴影（Soft Shadow Raymarching）+ 5 采样 SDF 环境光遮蔽（AO）
  * - 薄膜干涉菲涅尔（Iridescent Fresnel）+ 高光反射 + 步进体积辉光
  */
-export function createRaymarchMaterial(params: RaymarchParams): RaymarchMaterialHandle {
+export function createRaymarchMaterial(params: RaymarchParams, time: THREE.Node<'float'>): RaymarchMaterialHandle {
   const uResolution = uniform(new THREE.Vector2(window.innerWidth, window.innerHeight));
   const uCamPos = uniform(new THREE.Vector3(0, 1.8, 5.4));
   const uCamRight = uniform(new THREE.Vector3(1, 0, 0));

@@ -123,6 +123,7 @@ export function createCloudVolumeTexture(): CloudVolumeHandle {
     computeBake,
     size: CLOUD_VOL_SIZE,
     dispose: () => {
+      computeBake.dispose();
       texture.dispose();
     },
   };

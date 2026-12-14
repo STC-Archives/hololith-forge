@@ -16,7 +16,6 @@ import {
   normalize,
   sin,
   smoothstep,
-  time,
   transformNormalToView,
   uint,
   uniform,
@@ -60,7 +59,7 @@ export interface ClothSystemHandle {
  * 4. `computeNormals`: 在 GPU 上由相邻质点有限差分实时重建平滑顶点法线。
  * 5. `MeshPhysicalNodeMaterial`: 零 CPU 顶点回传，直接由 `vertexIndex` 绑定位置与法线，叠加 TSL 织物斜纹与丝绸光泽。
  */
-export function createClothSystem(params: ClothParams): ClothSystemHandle {
+export function createClothSystem(params: ClothParams, time: THREE.Node<'float'>): ClothSystemHandle {
   // --- 1. GPU Storage Buffers ---
   const posA = attributeArray(VERTEX_COUNT, 'vec3');
   const posB = attributeArray(VERTEX_COUNT, 'vec3');
@@ -339,6 +338,7 @@ export function createClothSystem(params: ClothParams): ClothSystemHandle {
   };
 
   const dispose = () => {
+    for (const pass of [computeInit, computeVerlet, computeSolveAtoB, computeSolveBtoA, computeNormals]) pass.dispose();
     geometry.dispose();
     material.dispose();
     posA.dispose();

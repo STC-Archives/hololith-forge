@@ -16,7 +16,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "lil-gui": "latest",
     "three": "latest"
   },
   "devDependencies": {
