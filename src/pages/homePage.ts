@@ -5,8 +5,8 @@ import {
   type DemoCategory,
   type DemoDefinition,
 } from '../demos/registry';
-import type { PageInstance } from '../router/createRouter';
 import shipConcept from '../battleship/crown-of-ash.webp';
+import type { PageInstance } from '../router/createRouter';
 import { mountHomeBackdrop, type HomeBackdropHandle } from './homeBackdrop';
 
 function renderPreviewArtwork(demo: DemoDefinition): string {
@@ -373,6 +373,41 @@ function renderPreviewArtwork(demo: DemoDefinition): string {
           <image href="${shipConcept}" width="1536" height="504" preserveAspectRatio="xMidYMin slice" />
         </svg>
         <span class="preview-stat">Crown of Ash · 6 Views</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'planet') {
+    return `
+      <div class="card-preview preview-planet" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="planet-halo">
+              <stop offset=".8" stop-color="#76ddfc"/><stop offset="1" stop-color="#3977fc" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="planet-light" cx=".73" cy=".26" r=".69">
+              <stop stop-color="#ccecf7" stop-opacity=".32"/><stop offset=".62" stop-color="#052451" stop-opacity=".05"/>
+              <stop offset=".92" stop-color="#03091b" stop-opacity=".96"/><stop offset="1" stop-color="#05091c"/>
+            </radialGradient>
+            <clipPath id="planet-disk"><circle cx="170" cy="97" r="77"/></clipPath>
+          </defs>
+          <path fill="#060c20" d="M0 0h360v150H0z"/>
+          <path stroke="#accef6" stroke-width="1.6" stroke-linecap="round"
+            d="M21 26h.1m29 37h.1m227 36h.1M94 34h.1m158-14h.1M46 94h.1m277-63h.1M139 10h.1m115 48h.1m-175 59h.1"/>
+          <circle cx="170" cy="97" r="94" fill="url(#planet-halo)"/>
+          <circle cx="170" cy="97" r="77" fill="#106ab4"/>
+          <g clip-path="url(#planet-disk)">
+            <path fill="#85a678" d="M95 39l53-12 41 9-2 11-16 9 11 8-16 13-17 4-10 13-8-8-8 14-9-14 2-17-21-7z
+              M183 89l13-6 7-13 15 2 9-19 24 15-3 67-28 17-8-27 3-14-13-11-14 2z"/>
+            <path fill="#dcbe88" d="M214 82l10-4 13-15 12 23-13 10-17 9-10-8-19-4zM127 53l29-16 12 8 9-2-2 5-22 7-16 17z"/>
+            <path stroke="#eafaff" stroke-width="3" opacity=".7" d="M100 61q57-49 105-20t50-2M109 111q29 17 56-5t70-3
+              M131 72q17-14 35-8t25 1q11-13 22-3t-9 6q-3-8 5-5M160 139q26-23 51-13t34 1"/>
+            <circle cx="170" cy="97" r="77" fill="url(#planet-light)"/>
+          </g>
+          <path d="M133 30a77 77 0 0 1 111 46" stroke="#c2f8ff" stroke-width="2"/>
+          <circle cx="293" cy="42" r="8" fill="#8994a3"/><circle cx="293" cy="42" r="8" fill="url(#planet-light)"/>
+        </svg>
+        <span class="preview-stat">Cube Sphere · CDLOD</span>
       </div>
     `;
   }

@@ -13,6 +13,7 @@ import { mountPathTracerPage } from '../pages/pathtracerPage';
 import { mountInkLandscapePage } from '../pages/inkLandscapePage';
 import { mountOceanPage } from '../pages/oceanPage';
 import { mountBattleshipPage } from '../pages/battleshipPage';
+import { mountPlanetPage } from '../pages/planetPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -52,6 +53,7 @@ export interface DemoDefinition {
     | 'ink'
     | 'ocean'
     | 'battleship'
+    | 'planet'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -275,6 +277,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 哥特战列舰「烬冕号」',
     mount: mountBattleshipPage,
   },
+  {
+    id: 'planet',
+    path: '/planet',
+    number: '15',
+    title: 'GPU 过程化星球地形与大气环',
+    subtitle: 'Cube Sphere · CDLOD · Atmospheric Scattering',
+    description:
+      '从轨道俯冲到苍蓝群岛、赤岩沙海、极地冰原与熔火地表。球面分形噪声生成海岸和山脊，四叉树按距离细分地块，云影与大气散射随视角和日照改变。',
+    category: 'interactive',
+    tags: ['Planet', 'Quadtree', 'CDLOD', 'Atmosphere', 'Terrain'],
+    accent: '#68b5fc',
+    previewVariant: 'planet',
+    pageTitle: 'Hololith Forge · 过程化星球地形与大气环',
+    mount: mountPlanetPage,
+  },
 ];
 
 export interface UpcomingIdea {
@@ -284,11 +301,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  {
-    title: 'GPU 实时过程化星球地形与大气环',
-    category: 'interactive',
-    note: '基于球面分形噪声与四叉树/CDLOD 的可缩放行星表面与大气环渲染',
-  },
   {
     title: 'WebGPU Compute 柔体与刚体物理碰撞箱',
     category: 'compute',

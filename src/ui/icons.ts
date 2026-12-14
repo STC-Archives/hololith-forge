@@ -23,6 +23,8 @@ const icons = {
   grid: '<path d="M3 3h18v18H3zM3 9h18m-18 6h18M9 3v18m6-18v18"/>',
   cube: '<path d="m12 2 9 5v10l-9 5-9-5V7zm0 20V12L3 7m9 5 9-5"/>',
   wave: '<path d="M2 8c4 0 5-5 10 0s6 0 10 0M2 14c4 0 5-5 10 0s6 0 10 0m-20 5c4 0 5-5 10 0s6 0 10 0"/>',
+  mountain: '<path d="M2 20 12 3l10 17H2ZM8 10l3 2 2-2 4 2"/>',
+  fire: '<path d="M12 2c1 6-6 7-6 12a6 6 0 0 0 12 0c0-3-1-5-3-7v5c-2-2 0-6-3-10ZM10 19c-1-2 1-3 2-5 1 2 3 3 2 5"/>',
   corners: '<path d="M7 4h10M4 7v13h16V7"/><circle cx="4" cy="4" r="2"/><circle cx="20" cy="4" r="2"/>',
   edge: '<path d="M2 4h20M4 8v12h16V8M9 8v6m6-6v6"/>',
   free: '<path d="M3 7c8 0 8-5 18-4v14c-9-1-11 4-18 4z"/>',
