@@ -19,7 +19,8 @@ export function temple() {
     seeds.set([x,y,z,r,c,power,size,speed],8*lights++);
   }
 
-  box(0,-.12,-5.1,27,.24,50.4,tile);
+  // Skip this index range entirely when rendering the reflected view.
+  const floorEnd=box(0,-.12,-5.1,27,.24,50.4,tile);
   box(0,14.08,-5.1,27,.4,50.4,dark);
   for (const sign of [-1,1]) {
     box(sign*13,6.9,-5.1,.3,14,50.4,dark);
@@ -184,5 +185,5 @@ export function temple() {
     const gain=random()**2;
     lamp(x,y,z,1.21+gain*2.44,c,.125+gain*1.63,.012+gain*.047,.13+random()*.61);
   }
-  return { ...finish(), seeds };
+  return { ...finish(), seeds, floorEnd };
 }

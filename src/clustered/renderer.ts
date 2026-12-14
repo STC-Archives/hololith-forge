@@ -20,18 +20,19 @@ export function clusteredRenderer(renderer:WebGPURenderer, camera:PerspectiveCam
   params:Lighting, update:(mean:number)=>void) {
   const gpu=getGPU(renderer);
   const {device,buffer,kernel,group,format}=gpu;
-  const {vertices,indices,seeds}=temple();
+  const {vertices,indices,seeds,floorEnd}=temple();
   const positions=buffer('temple vertices',vertices.byteLength,GPUBufferUsage.VERTEX);
   const elements=buffer('temple triangles',indices.byteLength,GPUBufferUsage.INDEX);
   const initial=buffer('lantern paths',seeds.byteLength);
   device.queue.writeBuffer(positions,0,vertices);
   device.queue.writeBuffer(elements,0,indices);
   device.queue.writeBuffer(initial,0,seeds);
-  const lamps=buffer('world and view space lamps',maxLights*48);
+  const lamps=buffer('world space lamps',maxLights*32);
+  const spheres=buffer('view space spheres',maxLights*16);
   const views=[0,1].map(()=>gpu.uniform('cluster view',Array(48).fill(0)));
   const transform=kernel('move lights',animate);
-  const move=views.map(view=>transform([view,initial,lamps],Math.ceil(maxLights/128)));
-  const lists=clusterLists(gpu,views,lamps);
+  const move=views.map(view=>transform([view,initial,lamps,spheres],Math.ceil(maxLights/128)));
+  const lists=clusterLists(gpu,views,spheres);
 
   const layout:GPUVertexBufferLayout={
     arrayStride:40,attributes:[
@@ -44,7 +45,12 @@ export function clusteredRenderer(renderer:WebGPURenderer, camera:PerspectiveCam
   const sampler=device.createSampler({minFilter:'linear',magFilter:'linear'});
   function passFor(index:number) {
     const target=sceneTarget(gpu,index===0?4:1);
-    const solid=target.pipeline('clustered forward',architectureShader(index===1),{buffers:[layout]});
+    // Reflection reverses winding. Keep the plane out of its own mirror
+    // without a fragment discard that would disable early depth testing.
+    const first=index===1?floorEnd:0;
+    const solid=target.pipeline('clustered forward',architectureShader(index===1),{
+      buffers:[layout],cullMode:index===1?'front':'back',
+    });
     const glow=target.pipeline('lamp halos',sprites,{depth:'read',blend:{color:add,alpha:add}});
     const glowGroup=group(glow,[views[index],lamps]);
     const bindings=[views[index],lamps,lists.counts,lists.offsets,lists.ids];
@@ -64,7 +70,7 @@ export function clusteredRenderer(renderer:WebGPURenderer, camera:PerspectiveCam
         draw.setBindGroup(0,surface);
         draw.setVertexBuffer(0,positions);
         draw.setIndexBuffer(elements,'uint32');
-        draw.drawIndexed(indices.length);
+        draw.drawIndexed(indices.length-first,1,first);
         if (params.glow && !params.view) {
           draw.setPipeline(glow);
           draw.setBindGroup(0,glowGroup);
@@ -82,16 +88,20 @@ export function clusteredRenderer(renderer:WebGPURenderer, camera:PerspectiveCam
   const view=new Matrix4(), vp=new Matrix4();
   const readback=buffer('list size',4,GPUBufferUsage.MAP_READ);
   let reading=false, disposed=false, last=-Infinity;
+  const frame=new Float32Array(48);
   function upload(index:number,width:number,height:number,t:number) {
     const p=camera.projectionMatrix;
     view.copy(camera.matrixWorldInverse);
     if (index===1) view.multiply(reflected);
     vp.multiplyMatrices(p,view);
     const {x,y,z}=camera.position;
-    device.queue.writeBuffer(views[index],0,new Float32Array([
-      ...vp.elements,...view.elements,x,index===1?-y:y,z,t,p.elements[0],p.elements[5],camera.near,camera.far,
+    vp.toArray(frame);
+    view.toArray(frame,16);
+    frame.set([
+      x,index===1?-y:y,z,t,p.elements[0],p.elements[5],camera.near,camera.far,
       width,height,params.lights,params.palette,params.radius,params.intensity,params.view,+params.mirror,
-    ]));
+    ],32);
+    device.queue.writeBuffer(views[index],0,frame);
   }
 
   return {

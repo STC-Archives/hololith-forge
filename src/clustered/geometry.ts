@@ -49,6 +49,7 @@ export function architecture() {
     s.set(w,h,d);
     q.setFromAxisAngle(up,angle);
     add(geometry('box',()=>new BoxGeometry()),tint);
+    return index;
   }
   function cylinder(x:number,y:number,z:number,r:number,h:number,tint:Paint,top=1,segments=24) {
     p.set(x,y,z);

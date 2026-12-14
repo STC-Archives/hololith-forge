@@ -92,6 +92,7 @@ export default defineDemo({
       compose();
     },
     reset:compose,
+    animate:()=>params.speed>0 || keys.size>0,
     render(dt) {
       displacement.copy(camera.position);
       if (keys.size && dt>0) {
@@ -111,7 +112,7 @@ export default defineDemo({
       if (keys.size && dt>0) controls.target.add(displacement.sub(p).negate());
       camera.lookAt(controls.target);
       clock+=dt*params.speed;
-      temple.render(clock,ui.paused);
+      temple.render(clock,ui.paused || params.speed===0);
     },
     dispose:temple.dispose,
   };

@@ -67,7 +67,6 @@ fn clusterColor(b:vec3u, uv:vec2f, count:u32, normal:vec3f) -> vec3f {
   let border=min(g.x,g.y);
   let aa=max(.0001,fwidth(border));
   let seam=smoothstep(.003-aa,.009+aa,border);
-  ${mirror ? 'if (material==2u) { discard; }' : ''}
   if (u.style.z>0.0) { return vec4f(clusterColor(b,v.clip.xy/u.screen.xy,count,n),1); }
   let eye=normalize(u.eye.xyz-p);
   let metal=material==1;
@@ -88,19 +87,21 @@ fn clusterColor(b:vec3u, uv:vec2f, count:u32, normal:vec3f) -> vec3f {
   }
   let ambient=mix(vec3f(.039,.034,.058),vec3f(.082,.121,.225),.5+.5*n.y);
   var c=albedo*ambient;
-  let start=offsets[cluster];
+  let start=(offsets[cluster]+cluster)/2u;
   let gloss=select(select(29.0,112.0,floorTile),64.0,metal);
   let spec=select(select(vec3f(.055),vec3f(.39),floorTile),albedo*1.83,metal);
-  for(var j=0u;j<count;j++) {
-    let lamp=lamps[ids[start+j]];
+  let end=select(count,0u,material==3u);
+  for(var j=0u;j<end;j++) {
+    let pair=ids[start+j/2u];
+    let lamp=lamps[(pair>>((j&1u)*16u))&65535u];
     let delta=lamp.world.xyz-p;
     let dist2=dot(delta,delta);
-    let atten=1.0-dist2/(lamp.world.w*lamp.world.w);
+    let atten=1.0-dist2*lamp.world.w;
     let cosine=dot(n,delta);
     if (atten<=0.0 || cosine<=0.0) { continue; }
-    let l=delta*inverseSqrt(max(dist2,.0001));
-    let h=normalize(l+eye);
-    let ndl=max(dot(n,l),0.0);
+    let invDistance=inverseSqrt(max(dist2,.0001));
+    let h=normalize(delta*invDistance+eye);
+    let ndl=cosine*invDistance;
     let direct=lamp.emission.rgb*(atten*atten/(.27+dist2));
     let shine=pow(max(dot(n,h),0.0),gloss);
     c+=direct*(albedo*ndl+spec*shine*smoothstep(0.0,.14,ndl));
