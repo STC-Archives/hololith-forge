@@ -6,6 +6,7 @@
 <pre id="result" role="status"></pre>
 <script type="module">
 import { createCompute } from '../src/gpu/device.ts';
+import { checkClusters } from './clustered-gpu.mjs';
 import { prefixSum } from '../src/gpu/prefixSum.ts';
 
 const result = document.querySelector('#result');
@@ -38,7 +39,10 @@ try {
     out.unmap();
     gpu.dispose();
   }
-  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ');
+  const gpu = createCompute(device);
+  const clusters = await checkClusters(gpu);
+  gpu.dispose();
+  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + clusters;
 } catch (error) {
   result.textContent = 'FAIL · ' + error.message;
 } finally {

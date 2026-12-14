@@ -512,6 +512,29 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'clustered-lights') {
+    return `
+      <div class="card-preview preview-clustered-lights" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="nave-air" x2="0" y2="1"><stop stop-color="#071321"/><stop offset=".63" stop-color="#414456"/><stop offset="1" stop-color="#10121e"/></linearGradient>
+            <radialGradient id="nave-light"><stop stop-color="#fffaca"/><stop offset=".12" stop-color="#ffc575"/><stop offset="1" stop-color="#fb8438" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#nave-air)"/>
+          <path d="M0 103H360V150H0Z" fill="#12192a"/>
+          ${[38,64,106,159].map((r,i)=>`<g transform="translate(180 ${104+i*9})">
+            <path d="M-${r} 0V-54A${r} ${r} 0 0 1 ${r} -54V0" stroke="#081426" stroke-width="${r*.25}"/>
+            <path d="M-${r*.91} 0V-54A${r*.91} ${r*.91} 0 0 1 ${r*.91} -54V0" stroke="#d9985c" stroke-width="1.6"/>
+            ${[-1,1].map(s=>`<g transform="translate(${r*s*.91} 0)"><path d="M-12 -53H12M-12 -6H12" stroke="#916854" stroke-width="4"/><circle cy="-31" r="${13+i*3}" fill="url(#nave-light)"/><circle cy="-31" r="2" fill="#fff3ce"/><ellipse cy="8" rx="2" ry="9" fill="#ffa757" opacity=".6"/></g>`).join('')}
+          </g>`).join('')}
+          <g stroke="#f6c173"><circle cx="180" cy="76" r="21"/><circle cx="180" cy="76" r="17"/><ellipse cx="180" cy="76" rx="8" ry="23" transform="rotate(38 180 76)"/><path d="M169 102L87 150M191 102L273 150"/></g>
+          <circle cx="180" cy="76" r="36" fill="url(#nave-light)"/><circle cx="180" cy="76" r="6" fill="#ffffda"/>
+        </svg>
+        <span class="preview-stat">1,024 Lights · 4,800 Clusters</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

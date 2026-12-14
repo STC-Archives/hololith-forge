@@ -10,8 +10,7 @@ export function sceneTarget({device, context, format}: GPUContext, count: 1 | 4 
     depth?.destroy();
     color = depth = undefined;
   }
-  function begin(encoder: GPUCommandEncoder) {
-    const frame = context.getCurrentTexture();
+  function begin(encoder: GPUCommandEncoder, frame = context.getCurrentTexture()) {
     if (!depth || depth.width!==frame.width || depth.height!==frame.height) {
       dispose();
       const options = { size:[frame.width,frame.height], sampleCount:count, usage:GPUTextureUsage.RENDER_ATTACHMENT };

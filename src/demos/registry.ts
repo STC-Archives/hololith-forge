@@ -82,6 +82,7 @@ export interface DemoDefinition {
     | 'wind-tunnel'
     | 'walker'
     | 'voxel-sculpt'
+    | 'clustered-lights'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -395,6 +396,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · GPU Marching Cubes 实时体素雕刻台',
     mount: lazyDemo(() => import('../pages/voxelPage')),
   },
+  {
+    id: 'clustered-lights',
+    path: '/clustered-lights',
+    number: '21',
+    title: 'Clustered 千灯神殿多光源管线',
+    subtitle: 'Clustered Forward',
+    description:
+      '穿行在穹拱、灯列与星盘间。切换光源密度和深度切片，查看每个视锥分簇如何筛选附近的灯。',
+    category: 'interactive',
+    tags: ['Clustered Forward', 'WebGPU', 'Point Lights'],
+    accent: '#ffd58b',
+    previewVariant: 'clustered-lights',
+    pageTitle: 'Hololith Forge · Clustered 千灯神殿多光源管线',
+    mount: lazyDemo(() => import('../pages/clusteredPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -404,7 +420,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: 'Clustered 千灯神殿', category: 'interactive', note: '在穹顶与柱廊间漫游，检查视锥分簇与局部光源分配。' },
   { title: '广义相对论黑洞与吸积盘', category: 'shader', note: '沿弯曲的光线路径观察引力透镜、光子环与多普勒频移。' },
   { title: '高斯泼溅点云画廊', category: 'interactive', note: '候选实验 · 比较透明排序和各向异性高斯投影对细节的影响。' },
   { title: '浅水方程与水面波纹', category: 'compute', note: '候选实验 · 交互造波，观察波在岛屿间的折射和绕射。' },
