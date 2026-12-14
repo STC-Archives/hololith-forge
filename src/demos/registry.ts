@@ -79,6 +79,7 @@ export interface DemoDefinition {
     | 'planet'
     | 'collision-box'
     | 'radiance-cascades'
+    | 'wind-tunnel'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -347,6 +348,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · Radiance Cascades 实时 GI 沙盒',
     mount: lazyDemo(() => import('../pages/radiancePage')),
   },
+  {
+    id: 'wind-tunnel',
+    path: '/wind-tunnel',
+    number: '18',
+    title: '欧拉网格风洞与彩色烟羽',
+    subtitle: 'Navier–Stokes · MAC Grid · MacCormack',
+    description:
+      '拖动圆柱或翼型，在交错网格中观察彩烟的分离、剪切与旋涡。切换浮升烟羽，划动注入染料与动量，叠加速度箭头或单独检查涡量和压力。',
+    category: 'compute',
+    tags: ['Navier–Stokes', 'Wind Tunnel', 'Vorticity', 'MacCormack'],
+    accent: '#59cee7',
+    previewVariant: 'wind-tunnel',
+    pageTitle: 'Hololith Forge · 欧拉网格风洞与彩色烟羽',
+    mount: lazyDemo(() => import('../pages/windPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -356,7 +372,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '欧拉网格风洞与彩色烟羽', category: 'compute', note: '操控气流和障碍物，观察染料的平流、涡旋与压力投影。' },
   { title: '多足程序化 IK 机甲步行器', category: 'interactive', note: '让机械足根据落脚点调节步态和关节角度，跨越起伏地形。' },
   { title: 'GPU Marching Cubes 实时体素雕刻台', category: 'interactive', note: '用笔刷在三维标量场中增减体积，在 GPU 上重建等值面。' },
   { title: 'Clustered 千灯神殿', category: 'interactive', note: '在穹顶与柱廊间漫游，检查视锥分簇与局部光源分配。' },

@@ -456,6 +456,21 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'wind-tunnel') {
+    return `
+      <div class="card-preview preview-wind-tunnel" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="360" height="150" fill="#071323"/>
+          ${['#7356fb','#237dff','#2ceaf6','#6effbf','#ffce51','#ff5927','#fe3885'].map((color, i) =>
+            `<path d="M0 ${32+14*i} H70 C124 ${32+14*i} 91 ${8+17*i} 152 ${8+17*i} S201 ${119-i*13} 234 ${38+i*12} S310 ${5+i*24} 366 ${39+i*10}" stroke="${color}" stroke-width="7" opacity=".8"/>`).join('')}
+          <circle cx="131" cy="74" r="28" fill="#1a3046" stroke="#98bacc" stroke-width="2"/>
+          <circle cx="131" cy="74" r="4" fill="#132a39" stroke="#58eff6"/>
+        </svg>
+        <span class="preview-stat">MAC Grid · Navier–Stokes</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
