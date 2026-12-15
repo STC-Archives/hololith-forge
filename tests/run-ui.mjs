@@ -56,6 +56,15 @@ try {
   await page.waitForFunction(before => document.querySelector('.lab-metric strong').textContent === before, original);
   if (errors.length || !await undo.isDisabled()) throw new Error('雕刻撤销失败 ' + errors[0]);
   console.log('PASS · 体素笔刷与整笔撤销，恢复到 ' + original);
+
+  // The brush stops auto-rotation. A ticking browser animation loop alone
+  // must not be counted as frames. Resume from the same pose and preference.
+  await fps.click();
+  await page.waitForFunction(() => document.querySelector('#frame-rate').textContent==='按需渲染');
+  await page.locator('[data-param="autoRotate"]').evaluate(input=>input.click());
+  await page.waitForFunction(() => /[1-9]\d* FPS · [\d.]+ ms/.test(document.querySelector('#frame-rate').textContent));
+  if (errors.length) throw new Error(errors[0]);
+  console.log('PASS · 停止重绘后显示按需渲染，恢复动画后重新计数');
 } finally {
   await browser?.close();
   await server.close();

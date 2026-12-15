@@ -6,6 +6,7 @@
 <pre id="result" role="status"></pre>
 <script type="module">
 import { createCompute } from '../src/gpu/device.ts';
+import { checkNoise } from './noise-gpu.mjs';
 import { checkRays } from './radiance-gpu.mjs';
 import { checkPressure } from './wind-gpu.mjs';
 import { checkOrbits } from './orbit-gpu.mjs';
@@ -43,12 +44,13 @@ try {
     gpu.dispose();
   }
   const gpu = createCompute(device);
+  const noise = await checkNoise(gpu);
   const rays = await checkRays(gpu);
   const wind = await checkPressure(gpu);
   const clusters = await checkClusters(gpu);
   const orbits = await checkOrbits(gpu);
   gpu.dispose();
-  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits;
+  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + noise + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits;
 } catch (error) {
   result.textContent = 'FAIL · ' + error.message;
 } finally {

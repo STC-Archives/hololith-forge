@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "test:ui": "node tests/run-ui.mjs",
+    "perf": "pnpm build && node tests/performance.mjs",
     "check": "pnpm test && pnpm build && pnpm test:ui"
   },
   "dependencies": {
