@@ -72,6 +72,9 @@ export interface DemoDefinition {
     | 'gaussian-splats'
     | 'shallow-water'
     | 'aurora'
+    | 'meshlets'
+    | 'mpm'
+    | 'spectral-caustics'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -460,6 +463,51 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 极光与高空辉光',
     mount: lazyDemo(() => import('../pages/auroraPage')),
   },
+  {
+    id: 'meshlets',
+    path: '/meshlets',
+    number: '26',
+    title: 'GPU 虚拟几何体与 Meshlet 剔除',
+    subtitle: 'Meshlet Clusters · Hierarchical LOD · Normal Cone',
+    description:
+      '将锻炉穹廊、螺旋方尖碑与浮空阶台切分为三级 Meshlet 簇，在 GPU 上并行执行屏幕误差 LOD 切分、6 平面视锥裁剪、法线锥背面剔除与排他前缀和压紧，单次 drawIndirect 绘制并支持冻结视锥上帝视角验证。',
+    category: 'interactive',
+    tags: ['Meshlets', 'LOD', 'Frustum Culling', 'Indirect Draw'],
+    accent: '#f5b84c',
+    previewVariant: 'meshlets',
+    pageTitle: 'Hololith Forge · GPU 虚拟几何体与 Meshlet 剔除',
+    mount: lazyDemo(() => import('../pages/meshletsPage')),
+  },
+  {
+    id: 'mpm',
+    path: '/mpm',
+    number: '27',
+    title: 'MPM 物质点法雪砂与弹塑性变形',
+    subtitle: 'MLS-MPM · Stomakhin Snow · Drucker-Prager Sand',
+    description:
+      '基于 48×32×32 背景网格与 16,384 个颗粒的 WebGPU MLS-MPM 求解器，内置积雪压实硬化、干沙休止角坍塌与超弹性果冻三种本构模型，支持往复压锤撞击、应力压实度热图与交互脉冲。',
+    category: 'compute',
+    tags: ['MLS-MPM', 'Elastoplastic', 'Snow & Sand', 'WebGPU Compute'],
+    accent: '#7cdfff',
+    previewVariant: 'mpm',
+    pageTitle: 'Hololith Forge · MPM 物质点法雪砂与弹塑性变形',
+    mount: lazyDemo(() => import('../pages/mpmPage')),
+  },
+  {
+    id: 'spectral-caustics',
+    path: '/spectral-caustics',
+    number: '28',
+    title: '光谱焦散与物理棱镜色散',
+    subtitle: 'Cauchy Dispersion · CIE 1931 · Photon Caustics',
+    description:
+      '按 380–700 nm 连续波长与 Cauchy 色散公式追踪光线穿过三棱镜、色散水晶球与锆钻切面，经 CIE 1931 光谱拟合累积真实彩虹焦散与解析体积光束，并支持关闭色散对比单色折射。',
+    category: 'shader',
+    tags: ['Spectral', 'Dispersion', 'Caustics', 'CIE 1931'],
+    accent: '#f59ce3',
+    previewVariant: 'spectral-caustics',
+    pageTitle: 'Hololith Forge · 光谱焦散与物理棱镜色散',
+    mount: lazyDemo(() => import('../pages/spectralPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -469,21 +517,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  {
-    title: 'GPU 虚拟几何体与 Meshlet 剔除',
-    category: 'interactive',
-    note: '候选实验 · 基于 Meshlet 簇与层级包围盒的实时 LOD 切换，在 GPU 上完成集群级视锥与背面剔除。',
-  },
-  {
-    title: 'MPM 物质点法雪砂与弹塑性变形',
-    category: 'compute',
-    note: '候选实验 · 用 MLS-MPM 在粒子与背景网格间双向传输动量，模拟积雪压实、流沙倾泻与断裂。',
-  },
-  {
-    title: '光谱焦散与物理棱镜色散',
-    category: 'shader',
-    note: '候选实验 · 按波长追踪棱镜与水晶透镜折射光路，通过光子累积呈现真实彩虹焦散与色散。',
-  },
   {
     title: '程序化水力侵蚀与流域演化',
     category: 'compute',

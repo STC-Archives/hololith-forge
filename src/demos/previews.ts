@@ -654,6 +654,85 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'meshlets') {
+    return `
+      <div class="card-preview preview-meshlets" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ml-bg" x2="1" y2="1"><stop stop-color="#0a1020"/><stop offset="1" stop-color="#141e33"/></linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#ml-bg)"/>
+          <g stroke="#2a3a57" stroke-width="1" opacity=".55">
+            <path d="M0 112H360M0 130H360M40 150L130 96M120 150L168 96M240 150L192 96M320 150L230 96"/>
+          </g>
+          <polygon points="102,42 150,24 186,48 142,68" fill="#46e39f" opacity=".82"/>
+          <polygon points="150,24 202,28 228,58 186,48" fill="#f5b84c" opacity=".84"/>
+          <polygon points="102,42 142,68 122,102 88,82" fill="#50b8f2" opacity=".78"/>
+          <polygon points="142,68 186,48 206,96 156,110" fill="#a78bfa" opacity=".82"/>
+          <polygon points="186,48 228,58 250,92 206,96" fill="#fb7185" opacity=".82"/>
+          <polygon points="228,58 268,66 276,98 250,92" fill="#fb923c" opacity=".76"/>
+          <polygon points="122,102 156,110 140,126 98,118" fill="#34d399" opacity=".75"/>
+          <polygon points="156,110 206,96 226,120 168,128" fill="#fbbf24" opacity=".78"/>
+          <path d="M62 20L180 72L298 20M62 20L46 118L180 72L314 118L298 20" stroke="#ffd27d" stroke-width="1.3" stroke-dasharray="4 3" opacity=".72"/>
+        </svg>
+        <span class="preview-stat">Meshlets · GPU LOD</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'mpm') {
+    return `
+      <div class="card-preview preview-mpm" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="mpm-bg" x2="0" y2="1"><stop stop-color="#0a1628"/><stop offset="1" stop-color="#11263c"/></linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#mpm-bg)"/>
+          <rect x="64" y="24" width="232" height="104" rx="4" stroke="#62b9f0" stroke-opacity=".42" stroke-width="1.4"/>
+          <path d="M64 128L124 98H236L296 128" stroke="#62b9f0" stroke-opacity=".28"/>
+          ${Array.from({ length: 42 }, (_, i) => {
+            const x = (94 + ((i * 37) % 168) + Math.sin(i * 1.7) * 10).toFixed(1);
+            const y = (118 - Math.pow((i % 14) / 14, 1.35) * 62 - (i > 24 ? 14 : 0)).toFixed(1);
+            const col = i < 16 ? '#e2f1ff' : i < 30 ? '#7cdfff' : '#f4c675';
+            const r = i % 3 === 0 ? 4.4 : 3.4;
+            return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity=".86"/>`;
+          }).join('')}
+          <circle cx="222" cy="70" r="18" fill="#cbd5e1" opacity=".88"/>
+          <circle cx="216" cy="64" r="5" fill="#ffffff" opacity=".65"/>
+        </svg>
+        <span class="preview-stat">16K · MLS-MPM</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'spectral-caustics') {
+    return `
+      <div class="card-preview preview-spectral" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sp-bg" x2="1" y2="1"><stop stop-color="#070a14"/><stop offset="1" stop-color="#111528"/></linearGradient>
+            <linearGradient id="sp-fan" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff4d6d"/>
+              <stop offset="22%" stop-color="#ffad42"/>
+              <stop offset="44%" stop-color="#f9f871"/>
+              <stop offset="65%" stop-color="#4ef2b8"/>
+              <stop offset="84%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#sp-bg)"/>
+          <line x1="0" y1="84" x2="144" y2="72" stroke="#f8fafc" stroke-width="5.5" opacity=".85"/>
+          <line x1="0" y1="84" x2="144" y2="72" stroke="#ffffff" stroke-width="2"/>
+          <polygon points="184,54 360,30 360,126 196,86" fill="url(#sp-fan)" opacity=".55"/>
+          <polygon points="144,72 184,54 196,86" fill="#ffffff" opacity=".28"/>
+          <polygon points="168,28 118,118 220,118" fill="#dbeafe" fill-opacity=".14" stroke="#e2e8f0" stroke-width="1.8"/>
+          <path d="M168 28L192 118" stroke="#93c5fd" stroke-opacity=".35" stroke-width="1"/>
+        </svg>
+        <span class="preview-stat">380–700nm · Caustics</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
