@@ -237,6 +237,7 @@ export const mountMaterialsPage = defineDemo({
       syncScene();
     },
     resize: fitGallery,
+    animate: () => params.autoRotateLight || params.spinMeshes || params.animSpeed > 0,
     render(dt) {
       if (params.autoRotateLight) {
         lightAngle += dt * 0.55;

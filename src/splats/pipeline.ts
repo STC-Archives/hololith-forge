@@ -250,7 +250,10 @@ struct Vary {
     vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(1.0, 1.0),
     vec2f(-1.0, -1.0), vec2f(1.0, 1.0), vec2f(-1.0, 1.0),
   );
-  let cutoff = params.flags.y;
+  // Tighten quad radius to where alpha * exp(-0.5*r^2) drops below visibility threshold
+  let mode = i32(round(params.flags.w));
+  let tight = sqrt(max(0.5, 2.0 * log(max(p.ndcDepthAlpha.w, 0.005) * 250.0)));
+  let cutoff = select(min(params.flags.y, tight), params.flags.y, mode == 1);
   let c = corners[vid] * cutoff;
   let offset = c.x * p.axes.xy + c.y * p.axes.zw;
   out.pos = vec4f(p.ndcDepthAlpha.xy + offset, 0.0, 1.0);

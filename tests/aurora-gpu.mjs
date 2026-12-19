@@ -1,12 +1,16 @@
 import { noiseTable } from '../src/gpu/noiseTable.ts';
-import { auroraComputeCode } from '../src/aurora/shader.ts';
+import { auroraComputeCode, auroraCurtainCode, CURTAIN_SIZE } from '../src/aurora/shader.ts';
 
 export async function checkAurora(gpu) {
   const { device } = gpu;
   const width = 32, height = 32;
   const noise = noiseTable(gpu);
   const uni = gpu.buffer('test aurora uni', 64, GPUBufferUsage.UNIFORM);
-  // Use rgba32float-free readback via rgba16float -> copy to buffer (8 bytes per pixel, bytesPerRow=256)
+  const curtainMap = gpu.texture('test aurora curtain', CURTAIN_SIZE, CURTAIN_SIZE, 'rgba16float');
+  const curtainSampler = device.createSampler({
+    minFilter: 'linear', magFilter: 'linear',
+    addressModeU: 'mirror-repeat', addressModeV: 'mirror-repeat',
+  });
   const outTex = device.createTexture({
     label: 'test aurora hdr',
     size: [width, height],
@@ -14,8 +18,16 @@ export async function checkAurora(gpu) {
     usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.COPY_SRC,
   });
   const readBuf = gpu.buffer('test aurora read', 256 * height, GPUBufferUsage.MAP_READ);
-  const kernel = gpu.kernel('test aurora vol', auroraComputeCode);
-  const dispatch = kernel([uni, outTex, noise.texture, noise.sampler], width / 8, height / 8);
+  const bake = gpu.kernel('test aurora curtain bake', auroraCurtainCode)(
+    [uni, curtainMap, noise.texture, noise.sampler],
+    CURTAIN_SIZE / 8,
+    CURTAIN_SIZE / 8,
+  );
+  const dispatch = gpu.kernel('test aurora vol', auroraComputeCode)(
+    [uni, outTex, curtainMap, curtainSampler, noise.texture, noise.sampler],
+    width / 8,
+    height / 8,
+  );
 
   async function sampleMean(airglowOn, intensity) {
     const data = new Float32Array([
@@ -28,13 +40,13 @@ export async function checkAurora(gpu) {
     const enc = device.createCommandEncoder();
     const pass = enc.beginComputePass();
     noise.prepare(pass);
+    bake(pass);
     dispatch(pass);
     pass.end();
     enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow: 256 }, [width, height]);
     device.queue.submit([enc.finish()]);
     await readBuf.mapAsync(GPUMapMode.READ);
     const u16 = new Uint16Array(readBuf.getMappedRange());
-    // Decode IEEE-754 half-float (positive normal/subnormal values)
     const f16 = (h) => {
       const s = (h >> 15) ? -1 : 1;
       const e = (h >> 10) & 31;
@@ -45,7 +57,7 @@ export async function checkAurora(gpu) {
     };
     let sum = 0;
     for (let y = 0; y < height; y++) {
-      const row = y * 128; // 256 bytes = 128 u16
+      const row = y * 128;
       for (let x = 0; x < width; x++) {
         const r = f16(u16[row + x * 4 + 0]);
         const g = f16(u16[row + x * 4 + 1]);

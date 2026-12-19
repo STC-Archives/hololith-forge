@@ -100,6 +100,7 @@ export const mountPlanetPage = defineDemo({
       state.sync(params);
     },
     reset() { flight = null; },
+    animate: () => Boolean(flight) || params.autoRotate || (params.speed > 0 && params.coverage > 0),
     resize(w, h) {
       eye.fov = orbit.fov;
       eye.aspect = w / h;

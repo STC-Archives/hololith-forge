@@ -131,6 +131,7 @@ export const mountBattleshipPage = defineDemo({
         orbit.reset();
       }
     },
+    animate: () => !plate.open && (params.autoRotate || (!params.clay && choice.view === 'orbit' && params.power > 0)),
     render() {
       if (plate.open) return;
       if (!projection) ship.frame(camera, orbit.position0.length(), viewport.x, viewport.y);

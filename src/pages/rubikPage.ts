@@ -454,6 +454,7 @@ export const mountRubikPage = defineDemo({
       renderManualControls();
     },
     pause(paused) { renderSnapshot(cube.getSnapshot(), paused); },
+    animate: () => Boolean(dragSession) || cube.isActive(),
     render(dt) {
       if (dt > 0) cube.update(dt);
       renderPipeline.render();

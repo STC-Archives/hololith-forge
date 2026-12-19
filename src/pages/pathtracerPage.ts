@@ -76,6 +76,7 @@ export const mountPathTracerPage = defineDemo({
       sync();
     },
     resize: requestReset,
+    animate: () => needsReset || samples < 4096,
     render(dt) {
       if (needsReset) {
         renderer.compute(pt.computeReset);

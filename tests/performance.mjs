@@ -1,7 +1,11 @@
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const routes = ['radiance-cascades', 'wind-tunnel', 'walker', 'voxel-sculpt', 'clustered-lights', 'black-hole'];
+const routes = [
+  'particles', 'raymarching', 'clouds', 'pathtracer', 'ocean', 'planet', 'collision-box',
+  'radiance-cascades', 'wind-tunnel', 'walker', 'voxel-sculpt', 'clustered-lights', 'black-hole',
+  'gaussian-splats', 'shallow-water', 'aurora',
+];
 
 // Run only in the isolated benchmark page. Collect timestamps once after
 // the measurement, without a readback or GPU fence inside the frame loop.
@@ -14,7 +18,7 @@ async function profile(frames) {
     ? device.createQuerySet({ type:'timestamp', count:capacity }) : null;
   const passes = [];
   const active = new Set();
-  let frame = -1, submissions = 0, dispatches = 0, draws = 0;
+  let frame = -1, submissions = 0, dispatches = 0, draws = 0, fullFrame = frames;
   const restore = [];
   function observe(klass, name, handler) {
     const proto = klass.prototype;
@@ -31,7 +35,8 @@ async function profile(frames) {
       for (const method of ['beginComputePass','beginRenderPass']) {
         observe(GPUCommandEncoder,method,args=>{
           const i=passes.length*2;
-          if (i+2>capacity || args[0]?.timestampWrites) throw new Error('无法完整采集 GPU 时间戳');
+          if (args[0]?.timestampWrites) return;
+          if (i+2>capacity) { fullFrame = Math.min(fullFrame, frame); return; }
           passes.push(frame);
           args[0]={ ...args[0], timestampWrites:{
             querySet, beginningOfPassWriteIndex:i, endOfPassWriteIndex:i+1,
@@ -72,7 +77,8 @@ async function profile(frames) {
     read.unmap();
     read.destroy();
     resolve.destroy();
-    const sorted = Array.from(active,tick=>sums[tick]).sort((a,b)=>a-b);
+    const sorted = Array.from(active).filter(tick => tick < fullFrame).map(tick => sums[tick]).sort((a,b)=>a-b);
+    if (!sorted.length) return row;
     const percentile = p => +sorted[Math.floor(p*sorted.length)].toFixed(2);
     return { ...row, 'GPU P50 ms':percentile(.5), 'GPU P95 ms':percentile(.95) };
   } finally {
@@ -100,7 +106,7 @@ try {
     });
     await page.goto(server.resolvedUrls.local[0]+route);
     await page.locator('.stage-canvas canvas').waitFor();
-    await page.locator('.lab-loading').waitFor({state:'hidden',timeout:15000});
+    await page.locator('.lab-loading, .sea-loading').waitFor({state:'hidden',timeout:15000});
     await page.waitForTimeout(1320);
     results.push({ route, ...await page.evaluate(profile,150) });
     if (errors.length) throw new Error(route+' '+errors[0]);

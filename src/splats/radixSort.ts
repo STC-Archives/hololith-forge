@@ -1,7 +1,7 @@
 import type { ComputeContext, Dispatch } from '../gpu/device';
 import { prefixSum } from '../gpu/prefixSum';
 
-const BLOCK_SIZE = 256;
+const BLOCK_SIZE = 64;
 const RADIX = 16;
 
 const countCode = `
@@ -11,11 +11,11 @@ struct SortConfig { count: u32, numBlocks: u32, shift: u32, _pad: u32 };
 @group(0) @binding(2) var<storage, read_write> hist: array<u32>;
 var<workgroup> localHist: array<atomic<u32>, 16>;
 
-@compute @workgroup_size(256)
+@compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) tid: u32) {
   if (tid < 16u) { atomicStore(&localHist[tid], 0u); }
   workgroupBarrier();
-  let idx = wg.x * 256u + tid;
+  let idx = wg.x * 64u + tid;
   if (idx < cfg.count) {
     let digit = (keysIn[idx] >> cfg.shift) & 15u;
     atomicAdd(&localHist[digit], 1u);
@@ -35,11 +35,11 @@ struct SortConfig { count: u32, numBlocks: u32, shift: u32, _pad: u32 };
 @group(0) @binding(3) var<storage, read> offsets: array<u32>;
 @group(0) @binding(4) var<storage, read_write> keysOut: array<u32>;
 @group(0) @binding(5) var<storage, read_write> valsOut: array<u32>;
-var<workgroup> digits: array<u32, 256>;
+var<workgroup> digits: array<u32, 64>;
 
-@compute @workgroup_size(256)
+@compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) tid: u32) {
-  let idx = wg.x * 256u + tid;
+  let idx = wg.x * 64u + tid;
   let valid = idx < cfg.count;
   var key = 0u;
   var val = 0u;

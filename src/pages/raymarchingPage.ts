@@ -60,6 +60,7 @@ export const mountRaymarchingPage = defineDemo({
       Object.assign(params, DEFAULT_RAYMARCH_PARAMS, { sceneMode: params.sceneMode });
       raymarch.syncParams(params);
     },
+    animate: () => params.animSpeed > 0 || params.autoRotate,
     render() {
       raymarch.syncCamera(viewCamera, window.innerWidth, window.innerHeight);
       renderer.render(scene, quadCamera);

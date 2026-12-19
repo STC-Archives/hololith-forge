@@ -115,6 +115,7 @@ export const mountCloudsPage = defineDemo({
       sky.autoRotate = params.autoOrbit;
       clouds.syncParams(params);
     },
+    animate: () => params.windSpeed > 0 || sky.autoRotate,
     render() {
       clouds.syncCamera(viewCamera, window.innerWidth, window.innerHeight);
       renderer.render(scene, quadCamera);

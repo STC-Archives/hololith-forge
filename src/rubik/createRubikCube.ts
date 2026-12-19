@@ -121,6 +121,7 @@ export interface RubikCubeController {
   setSolveSpeed: (stepDurationMs: number) => void;
   update: (dtSeconds: number) => void;
   getSnapshot: () => RubikStateSnapshot;
+  isActive: () => boolean;
   dispose: () => void;
 }
 
@@ -619,6 +620,7 @@ export function createRubikCube(
     setSolveSpeed,
     update,
     getSnapshot,
+    isActive: () => Boolean(activeTurn || queue.length > 0 || solvedPulse > 0.001 || mode !== 'idle'),
     dispose,
   };
 }

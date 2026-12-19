@@ -3,7 +3,7 @@ import { getGPU, type Dispatch } from '../gpu/device';
 import { noiseTable } from '../gpu/noiseTable';
 import { bloom } from '../gpu/bloom';
 import { defaults, limbPathFactor, presetValues, type AuroraPreset } from '../aurora/atmosphere';
-import { auroraComputeCode, auroraTonemapFrag } from '../aurora/shader';
+import { auroraComputeCode, auroraCurtainCode, auroraTonemapFrag, CURTAIN_SIZE } from '../aurora/shader';
 
 export default defineDemo({
   title: '极光辉光',
@@ -20,6 +20,16 @@ export default defineDemo({
   const gpu = getGPU(renderer);
   const settings = gpu.uniform('aurora params', Array(16).fill(0));
   const noise = noiseTable(gpu);
+  const curtainMap = gpu.texture('aurora curtain field', CURTAIN_SIZE, CURTAIN_SIZE, 'rgba16float');
+  const curtainSampler = gpu.device.createSampler({
+    minFilter: 'linear', magFilter: 'linear',
+    addressModeU: 'mirror-repeat', addressModeV: 'mirror-repeat',
+  });
+  const bakeCurtain = gpu.kernel('aurora · curtain field', auroraCurtainCode)(
+    [settings, curtainMap, noise.texture, noise.sampler],
+    CURTAIN_SIZE / 8,
+    CURTAIN_SIZE / 8,
+  );
   const trace = gpu.kernel('aurora · volumetric', auroraComputeCode);
   const tonemap = gpu.screenPipeline('aurora · tonemap', auroraTonemapFrag);
   const glow = bloom(gpu);
@@ -130,7 +140,7 @@ export default defineDemo({
       images?.dispose();
       images = glow(width, height);
       renderSky = trace(
-        [settings, images.source, noise.texture, noise.sampler],
+        [settings, images.source, curtainMap, curtainSampler, noise.texture, noise.sampler],
         Math.ceil(width / 8),
         Math.ceil(height / 8),
       );
@@ -152,6 +162,7 @@ export default defineDemo({
       const encoder = gpu.device.createCommandEncoder();
       const pass = encoder.beginComputePass();
       noise.prepare(pass);
+      bakeCurtain(pass);
       renderSky!(pass);
       if (params.glare > 0) images!.dispatch(pass);
       pass.end();

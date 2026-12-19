@@ -51,7 +51,7 @@ export function defaults(preset: AuroraPreset): AuroraParams {
     airglow: true,
     reflection: true,
     stars: 1.0,
-    steps: 44,
+    steps: 36,
   };
 }
 

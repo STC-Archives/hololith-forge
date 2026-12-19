@@ -1,5 +1,71 @@
 import { cachedNoise } from '../gpu/noiseTable';
 
+export const CURTAIN_SIZE = 512;
+
+export const auroraCurtainCode = `
+struct AuroraUniform {
+  camera: vec4f,     // azimuth, elevation, fovTan, clock
+  viewport: vec4f,   // width, height, steps, palette
+  aurora: vec4f,     // intensity, activity, curtains, stars
+  flags: vec4f,      // airglowEnabled, airglowPower, reflectionEnabled, glare
+};
+
+@group(0) @binding(0) var<uniform> u: AuroraUniform;
+@group(0) @binding(1) var curtainOut: texture_storage_2d<rgba16float, write>;
+
+${cachedNoise(2)}
+
+fn fbmFast(pIn: vec2f) -> f32 {
+  var sum = 0.0;
+  var p = pIn;
+  var amp = 0.52;
+  for (var i = 0; i < 4; i++) {
+    sum += noise2(p) * amp;
+    p = mat2x2f(1.62, 1.21, -1.21, 1.62) * p + vec2f(7.3, 4.1);
+    amp *= 0.5;
+  }
+  return sum;
+}
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  let dims = textureDimensions(curtainOut);
+  if (id.x >= dims.x || id.y >= dims.y) { return; }
+
+  // Map texel to horizontal geomagnetic plane [-2.4, +2.4] (covers ~2,200 km across sky)
+  let uv = (vec2f(id.xy) + 0.5) / vec2f(dims);
+  let plane = (uv - 0.5) * 4.8;
+
+  let clock = u.camera.w;
+  let activity = u.aurora.y;
+  let curtains = u.aurora.z;
+
+  let drift = vec2f(clock * 0.085, -clock * 0.042);
+  let w1 = fbmFast(plane * 0.85 + drift * 0.6);
+  let w2 = fbmFast(plane * 1.65 - drift * 0.85 + vec2f(w1 * 1.4, -w1 * 1.1));
+  let warped = plane + vec2f(w1 - 0.5, w2 - 0.5) * (0.85 + 0.45 * activity);
+
+  // Two folded ribbon sheets sweeping across the auroral oval
+  let arcA = sin(warped.y * 4.2 + warped.x * 1.1 + clock * 0.28 + w2 * 2.4);
+  let arcB = sin(warped.y * 6.8 - warped.x * 1.7 - clock * 0.21 + w1 * 3.1);
+  let sheetA = exp(-abs(arcA) * (5.2 - 1.4 * curtains));
+  let sheetB = exp(-abs(arcB) * (6.5 - 1.5 * curtains)) * 0.72;
+  let curtain = max(sheetA, sheetB);
+
+  // Fine field-aligned vertical striations shimmering along the curtain
+  let rayCoord = warped * vec2f(14.5, 4.5) + vec2f(clock * 0.42, 0.0);
+  let rays = 0.52 + 0.48 * pow(noise2(rayCoord), 1.6)
+           + 0.35 * sin(warped.x * 32.0 + w2 * 9.0 + clock * 1.8) * 0.5 + 0.18;
+
+  // Mesospheric gravity-wave modulation for the 91 km airglow band
+  let airUV = plane * 1.5 + vec2f(clock * 0.018, -clock * 0.011);
+  let airWave = 0.65 + 0.35 * sin(dot(airUV, vec2f(9.2, 4.1)) + w1 * 3.0);
+  let airTintMix = clamp(0.32 + 0.35 * w2, 0.0, 1.0);
+
+  textureStore(curtainOut, id.xy, vec4f(curtain, rays, airWave, airTintMix));
+}
+`;
+
 export const auroraComputeCode = `
 struct AuroraUniform {
   camera: vec4f,     // azimuth, elevation, fovTan, clock
@@ -10,8 +76,10 @@ struct AuroraUniform {
 
 @group(0) @binding(0) var<uniform> u: AuroraUniform;
 @group(0) @binding(1) var hdrOut: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(2) var curtainMap: texture_2d<f32>;
+@group(0) @binding(3) var curtainSampler: sampler;
 
-${cachedNoise(2)}
+${cachedNoise(4)}
 
 const RE: f32 = 6371.0;
 const H_MIN: f32 = 95.0;
@@ -29,26 +97,12 @@ fn hash12(p: vec2f) -> f32 {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-fn fbmFast(pIn: vec2f) -> f32 {
-  var sum = 0.0;
-  var p = pIn;
-  var amp = 0.52;
-  for (var i = 0; i < 4; i++) {
-    sum += noise2(p) * amp;
-    p = mat2x2f(1.62, 1.21, -1.21, 1.62) * p + vec2f(7.3, 4.1);
-    amp *= 0.5;
-  }
-  return sum;
-}
-
-// Jagged sub-arctic fjord alpine horizon silhouette
 fn ridgeHeight(az: f32) -> f32 {
   let a = az * 3.1;
   let broad = 0.042 + 0.036 * sin(a * 0.9 + 0.5) + 0.022 * cos(a * 1.7 - 0.8);
   let peaks = 0.045 * abs(noise2(vec2f(a * 2.6, 1.4)) - 0.45)
             + 0.022 * abs(noise2(vec2f(a * 6.4, 3.2)) - 0.48)
             + 0.008 * noise2(vec2f(a * 15.0, 5.1));
-  // Carve a central fjord valley so lake reflection opens cleanly to the horizon
   let valley = 1.0 - 0.72 * exp(-pow(sin(az * 0.5) * 3.8, 2.0));
   return max(0.006, (broad + peaks) * valley);
 }
@@ -65,18 +119,15 @@ fn auroraSpectrum(h: f32, activity: f32, palette: i32) -> vec3f {
   let oRed = quench * exp(-0.5 * zr * zr) * (0.42 + 0.4 * activity);
 
   if (palette == 1) {
-    // Arctic cyan-emerald palette
     return n2 * vec3f(0.28, 0.55, 1.35)
          + oGreen * vec3f(0.08, 1.35, 0.92)
          + oRed * vec3f(0.22, 0.45, 1.15);
   }
   if (palette == 2) {
-    // Geomagnetic crimson-violet substorm palette
     return n2 * vec3f(1.35, 0.25, 0.92)
          + oGreen * vec3f(0.22, 1.18, 0.64)
          + oRed * vec3f(1.42, 0.16, 0.42);
   }
-  // Classic physical O(557.7nm) / O(630.0nm) / N2+(427.8nm)
   return n2 * vec3f(0.88, 0.22, 1.08)
        + oGreen * vec3f(0.14, 1.32, 0.58)
        + oRed * vec3f(1.05, 0.16, 0.34);
@@ -91,16 +142,18 @@ fn evaluateSky(dir: vec3f, jitter: f32, stepCount: i32) -> vec3f {
   let stars = u.aurora.w;
   let palette = i32(round(u.viewport.w));
 
-  // Deep Arctic night zenith-to-horizon atmospheric background
   let horizonGlow = exp(-sinEl * 5.2);
   var col = mix(vec3f(0.006, 0.013, 0.032), vec3f(0.025, 0.056, 0.095), horizonGlow);
 
-  // Subtle Milky Way / zodiacal dust arch
+  // Milky Way dust band (single cached noise lookup)
   let gal = exp(-pow(dot(dir, normalize(vec3f(0.55, 0.45, -0.7))), 2.0) * 18.0);
-  let dust = fbmFast(dir.xz / (sinEl + 0.35) * 2.2 + vec2f(4.1, 2.7));
-  col += vec3f(0.018, 0.026, 0.046) * gal * dust * stars;
+  if (gal > 0.01 && stars > 0.01) {
+    let dustUV = dir.xz / (sinEl + 0.35) * 2.2 + vec2f(4.1, 2.7);
+    let dust = 0.6 * noise2(dustUV) + 0.4 * noise2(dustUV * 2.1 + vec2f(3.7, 1.9));
+    col += vec3f(0.018, 0.026, 0.046) * gal * dust * stars;
+  }
 
-  // Crisp procedural starfield projected onto sky dome
+  // Procedural starfield
   if (stars > 0.01) {
     let skyUV = dir.xz / (sinEl + 0.42) * 58.0;
     let cell = floor(skyUV);
@@ -116,71 +169,48 @@ fn evaluateSky(dir: vec3f, jitter: f32, stepCount: i32) -> vec3f {
     }
   }
 
-  // Mesospheric Airglow layer (~91 km) with van Rhijn limb brightening & gravity-wave ripples
+  // Mesospheric Airglow layer (~91 km) sampling pre-baked gravity wave field
   if (u.flags.x > 0.5 && u.flags.y > 0.001) {
     let t0 = shellDist(sinEl, 86.0);
     let t1 = shellDist(sinEl, 97.0);
     let limb = clamp((t1 - t0) / 11.0, 1.0, 6.2);
     let pAir = dir * (0.5 * (t0 + t1));
-    let airUV = pAir.xz * 0.0038 + vec2f(clock * 0.018, -clock * 0.011);
-    let gravityWave = 0.65 + 0.35 * sin(dot(airUV, vec2f(9.2, 4.1)) + fbmFast(airUV * 1.4) * 3.0);
+    let airUV = pAir.xz * (0.0022 / 4.8) + 0.5;
+    let sampleAir = textureSampleLevel(curtainMap, curtainSampler, airUV, 0.0);
     let bandFade = smoothstep(0.0, 0.055, sinEl) * exp(-sinEl * 2.4);
-    let greenAir = vec3f(0.24, 0.88, 0.44);
-    let amberAir = vec3f(0.95, 0.62, 0.22);
-    let airTint = mix(greenAir, amberAir, 0.32 + 0.35 * noise2(airUV * 1.8));
-    col += airTint * (limb * 0.036 * gravityWave * (0.35 + 0.85 * bandFade) * u.flags.y);
+    let airTint = mix(vec3f(0.24, 0.88, 0.44), vec3f(0.95, 0.62, 0.22), sampleAir.w);
+    col += airTint * (limb * 0.036 * sampleAir.z * (0.35 + 0.85 * bandFade) * u.flags.y);
   }
 
-  // Volumetric raymarch through the spherical aurora shell [H_MIN, H_MAX]
+  // Fast volumetric raymarch through spherical aurora shell using 1 bilinear tap/step
   let tStart = shellDist(sinEl, H_MIN);
   let tEnd = shellDist(sinEl, H_MAX);
   let dt = (tEnd - tStart) / f32(stepCount);
-  // Magnetic field inclination (~14 deg tilt toward local magnetic zenith)
   let magTilt = vec2f(0.08, -0.24);
+  let uvScale = 0.0022 / 4.8;
+  let twoReY = 2.0 * RE * dir.y;
+  let re2 = RE * RE;
 
   var acc = vec3f(0.0);
   var trans = 1.0;
 
   for (var i = 0; i < stepCount; i++) {
     let t = tStart + (f32(i) + jitter) * dt;
-    let p = vec3f(0.0, RE, 0.0) + dir * t;
-    let r = length(p);
-    let h = r - RE;
+    let h = sqrt(re2 + t * (twoReY + t)) - RE;
     if (h < H_MIN - 2.0 || h > H_MAX + 2.0) { continue; }
 
-    // Project sample along inclined magnetic field lines onto 100 km horizontal plane
     let fieldShift = (h - 100.0) * magTilt;
-    let plane = (p.xz - fieldShift) * 0.0022;
-
-    // Animated sweeping curtain ribbons via domain-warped ridge folding
-    let drift = vec2f(clock * 0.085, -clock * 0.042);
-    let w1 = fbmFast(plane * 0.85 + drift * 0.6);
-    let w2 = fbmFast(plane * 1.65 - drift * 0.85 + vec2f(w1 * 1.4, -w1 * 1.1));
-    let warped = plane + vec2f(w1 - 0.5, w2 - 0.5) * (0.85 + 0.45 * activity);
-
-    // Three folded ribbon arcs sweeping east-west
-    let arcA = sin(warped.y * 4.2 + warped.x * 1.1 + clock * 0.28 + w2 * 2.4);
-    let arcB = sin(warped.y * 6.8 - warped.x * 1.7 - clock * 0.21 + w1 * 3.1);
-    let sheetA = exp(-abs(arcA) * (5.2 - 1.4 * curtains));
-    let sheetB = exp(-abs(arcB) * (6.5 - 1.5 * curtains)) * 0.72;
-    let curtain = max(sheetA, sheetB);
-
-    // Fine field-aligned vertical striations (rays shimmering along the curtain)
-    let rayCoord = warped * vec2f(14.5, 4.5) + vec2f(clock * 0.42, 0.0);
-    let rays = 0.52 + 0.48 * pow(noise2(rayCoord), 1.6)
-             + 0.35 * sin(warped.x * 32.0 + w2 * 9.0 + clock * 1.8) * 0.5 + 0.18;
-
-    // Subtle distance attenuation so distant horizon curtains stay rich without blowing out
+    let uv = (dir.xz * t - fieldShift) * uvScale + 0.5;
+    let field = textureSampleLevel(curtainMap, curtainSampler, uv, 0.0);
+    if (field.x < 0.03) { continue; }
     let distFade = exp(-t * 0.00055);
-    let density = curtain * rays * distFade * (0.0085 * curtains);
+    let density = field.x * field.y * distFade * (0.0085 * curtains);
 
-    if (density > 0.0001) {
-      let spec = auroraSpectrum(h, activity, palette);
-      let emit = spec * density * dt * intensity;
-      acc += trans * emit;
-      trans *= exp(-density * dt * 0.032);
-      if (trans < 0.04) { break; }
-    }
+    let spec = auroraSpectrum(h, activity, palette);
+    let emit = spec * density * dt * intensity;
+    acc += trans * emit;
+    trans *= exp(-density * dt * 0.032);
+    if (trans < 0.04) { break; }
   }
 
   col += acc;
@@ -201,13 +231,11 @@ fn main(@builtin(global_invocation_id) p: vec3u) {
   let az = u.camera.x;
   let el = u.camera.y;
 
-  // Orthonormal camera basis from (azimuth, elevation)
   let fwd = vec3f(cos(el) * sin(az), sin(el), -cos(el) * cos(az));
   let right = normalize(vec3f(cos(az), 0.0, sin(az)));
   let up = cross(right, fwd);
   let dir = normalize(fwd + right * (ndc.x * aspect * fovTan) + up * (ndc.y * fovTan));
 
-  // Interleaved gradient noise jitter for smooth low-step volumetric integration
   let jitter = fract(52.9829189 * fract(dot(vec2f(p.xy), vec2f(0.06711056, 0.00583715))));
   let stepCount = clamp(i32(round(u.viewport.z)), 16, 72);
 
@@ -219,7 +247,6 @@ fn main(@builtin(global_invocation_id) p: vec3u) {
   if (dir.y >= ridge) {
     col = evaluateSky(dir, jitter, stepCount);
   } else if (dir.y >= 0.0 || !reflectOn) {
-    // Snow-rimmed sub-arctic alpine mountains backlit by aurora skylight
     let ridgeDist = clamp((ridge - dir.y) / max(ridge, 0.01), 0.0, 1.0);
     let snow = smoothstep(0.55, 0.92, noise2(vec2f(rayAz * 18.0, dir.y * 42.0)));
     let ambient = mix(vec3f(0.012, 0.024, 0.042), vec3f(0.032, 0.085, 0.078), clamp(u.aurora.x * 0.45, 0.0, 1.0));
@@ -227,7 +254,6 @@ fn main(@builtin(global_invocation_id) p: vec3u) {
     let rim = exp(-ridgeDist * 14.0) * vec3f(0.10, 0.28, 0.24) * u.aurora.x * 0.35;
     col = snowTint + rim;
   } else {
-    // Rippled fjord water reflection of sky, aurora & mountains
     let depthY = max(0.002, -dir.y);
     let waterPlane = dir.xz / depthY;
     let clock = u.camera.w;
@@ -239,14 +265,12 @@ fn main(@builtin(global_invocation_id) p: vec3u) {
     let fresnel = 0.28 + 0.62 * pow(1.0 - clamp(depthY, 0.0, 1.0), 3.0);
 
     if (rDir.y >= rRidge) {
-      // Half step count in water reflection for crisp high-FPS realism
       let reflSteps = max(16, stepCount / 2);
       let skyRefl = evaluateSky(rDir, jitter, reflSteps);
       col = mix(vec3f(0.006, 0.016, 0.028), skyRefl, fresnel * 0.84);
     } else {
       col = vec3f(0.007, 0.016, 0.026) * (1.0 + 0.3 * fresnel);
     }
-    // Subtle dark shoreline contact transition
     col *= smoothstep(0.0, 0.012, depthY);
   }
 
@@ -282,7 +306,6 @@ fn aces(x: vec3f) -> vec3f {
   if (glare > 0.001) {
     col += textureSampleLevel(bloomTex, linearSampler, uv, 0.0).rgb * glare;
   }
-  // Gentle vignette
   let vig = 1.0 - 0.18 * dot(uv - 0.5, uv - 0.5);
   return vec4f(aces(col * vig), 1.0);
 }
