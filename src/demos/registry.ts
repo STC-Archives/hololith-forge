@@ -468,4 +468,35 @@ export interface UpcomingIdea {
   note: string;
 }
 
-export const UPCOMING_IDEAS: UpcomingIdea[] = [];
+export const UPCOMING_IDEAS: UpcomingIdea[] = [
+  {
+    title: 'GPU 虚拟几何体与 Meshlet 剔除',
+    category: 'interactive',
+    note: '候选实验 · 基于 Meshlet 簇与层级包围盒的实时 LOD 切换，在 GPU 上完成集群级视锥与背面剔除。',
+  },
+  {
+    title: 'MPM 物质点法雪砂与弹塑性变形',
+    category: 'compute',
+    note: '候选实验 · 用 MLS-MPM 在粒子与背景网格间双向传输动量，模拟积雪压实、流沙倾泻与断裂。',
+  },
+  {
+    title: '光谱焦散与物理棱镜色散',
+    category: 'shader',
+    note: '候选实验 · 按波长追踪棱镜与水晶透镜折射光路，通过光子累积呈现真实彩虹焦散与色散。',
+  },
+  {
+    title: '程序化水力侵蚀与流域演化',
+    category: 'compute',
+    note: '候选实验 · 耦合径流冲刷与热滑坡沉积，实时观察河谷切割、冲积扇生长与山脊地貌演化。',
+  },
+  {
+    title: '稀疏体素八叉树实时光线追踪',
+    category: 'shader',
+    note: '候选实验 · 在 GPU 上沿稀疏八叉树层级步进百万级微雕体素建筑，支持实时破坏与软阴影。',
+  },
+  {
+    title: '弹性发丝动力学与各向异性着色',
+    category: 'compute',
+    note: '候选实验 · 用弹性杆约束并行求解数万根发丝的弯曲扭转，结合 Marschner 双高光着色。',
+  },
+];
