@@ -601,6 +601,37 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'shallow-water') {
+    return `
+      <div class="card-preview preview-shallow-water" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sw-sea" x2="1" y2="1"><stop stop-color="#07223e"/><stop offset=".55" stop-color="#0b4d68"/><stop offset="1" stop-color="#08324c"/></linearGradient>
+            <radialGradient id="sw-shoal"><stop stop-color="#4de2cf" stop-opacity=".75"/><stop offset=".55" stop-color="#148c94" stop-opacity=".42"/><stop offset="1" stop-color="#0a405c" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#sw-sea)"/>
+          <circle cx="164" cy="76" r="56" fill="url(#sw-shoal)"/>
+          <g stroke="#8cf5ef" stroke-width="1.8" opacity=".68">
+            <path d="M24 0Q32 75 24 150M52 0Q62 75 52 150M80 0Q96 75 80 150"/>
+            <path d="M110 0C124 44 138 56 138 76S124 108 110 150"/>
+            <path d="M144 0C160 44 176 58 176 76S160 108 144 150"/>
+            <path d="M180 0C202 38 220 58 214 76S198 112 180 150"/>
+            <path d="M224 0C248 44 264 60 256 76S242 108 224 150" opacity=".52"/>
+            <path d="M268 0C288 46 300 62 294 76S282 106 268 150" opacity=".38"/>
+          </g>
+          <circle cx="242" cy="40" r="24" fill="#c7b88d" stroke="#8ff7ef" stroke-width="2.2"/>
+          <circle cx="242" cy="40" r="17" fill="#46724c"/>
+          <circle cx="240" cy="38" r="8" fill="#51525c"/>
+          <circle cx="262" cy="112" r="20" fill="#c7b88d" stroke="#8ff7ef" stroke-width="2"/>
+          <circle cx="262" cy="112" r="13" fill="#3f6945"/>
+          <circle cx="96" cy="112" r="12" fill="#c7b88d" stroke="#8ff7ef" stroke-width="1.6"/>
+          <circle cx="96" cy="112" r="7" fill="#4a7450"/>
+        </svg>
+        <span class="preview-stat">384 Grid · Shallow Water</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

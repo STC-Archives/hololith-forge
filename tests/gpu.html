@@ -12,6 +12,7 @@ import { checkPressure } from './wind-gpu.mjs';
 import { checkOrbits } from './orbit-gpu.mjs';
 import { checkClusters } from './clustered-gpu.mjs';
 import { checkSplats } from './splats-gpu.mjs';
+import { checkShallowWater } from './shallow-water-gpu.mjs';
 import { prefixSum } from '../src/gpu/prefixSum.ts';
 
 const result = document.querySelector('#result');
@@ -51,8 +52,9 @@ try {
   const clusters = await checkClusters(gpu);
   const orbits = await checkOrbits(gpu);
   const splats = await checkSplats(gpu);
+  const shallow = await checkShallowWater(gpu);
   gpu.dispose();
-  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + noise + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits + '\n' + splats;
+  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + noise + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits + '\n' + splats + '\n' + shallow;
 } catch (error) {
   result.textContent = 'FAIL · ' + error.message;
 } finally {

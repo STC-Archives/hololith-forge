@@ -85,6 +85,7 @@ export interface DemoDefinition {
     | 'clustered-lights'
     | 'black-hole'
     | 'gaussian-splats'
+    | 'shallow-water'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -443,6 +444,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 高斯泼溅点云画廊',
     mount: lazyDemo(() => import('../pages/splatsPage')),
   },
+  {
+    id: 'shallow-water',
+    path: '/shallow-water',
+    number: '24',
+    title: '浅水方程与水面波纹',
+    subtitle: 'Saint-Venant SWE · Refraction · Diffraction',
+    description:
+      '在 GPU 交错网格上求解二维浅水方程，水波按 c = √(gH) 在水下浅滩偏折聚焦、绕过火山岛并穿过双缝防波堤形成干涉条纹。支持交互点击造波、水底焦散与等深线叠加。',
+    category: 'compute',
+    tags: ['Shallow Water', 'Refraction', 'Diffraction', 'Caustics'],
+    accent: '#38d9c8',
+    previewVariant: 'shallow-water',
+    pageTitle: 'Hololith Forge · 浅水方程与水面波纹',
+    mount: lazyDemo(() => import('../pages/shallowWaterPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -452,6 +468,5 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '浅水方程与水面波纹', category: 'compute', note: '候选实验 · 交互造波，观察波在岛屿间的折射和绕射。' },
   { title: '极光与高空辉光', category: 'shader', note: '候选实验 · 用体积积分表现极光帘幕和移动的发光条带。' },
 ];
