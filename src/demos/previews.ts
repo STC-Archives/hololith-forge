@@ -571,6 +571,36 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'gaussian-splats') {
+    return `
+      <div class="card-preview preview-gaussian-splats" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gs-room"><stop stop-color="#2c2148"/><stop offset="1" stop-color="#090b19"/></radialGradient>
+            <radialGradient id="gs-core"><stop stop-color="#b8f3ff"/><stop offset=".45" stop-color="#60a5fa" stop-opacity=".65"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#gs-room)"/>
+          <ellipse cx="180" cy="130" rx="88" ry="12" fill="#1b1c30" stroke="#c89e57" stroke-width="1.4" opacity=".85"/>
+          <circle cx="180" cy="72" r="44" fill="url(#gs-core)"/>
+          <g stroke="#e5b869" stroke-linecap="round">
+            <ellipse cx="180" cy="72" rx="68" ry="26" transform="rotate(-18 180 72)" stroke-width="5.5" opacity=".85"/>
+            <ellipse cx="180" cy="72" rx="58" ry="22" transform="rotate(26 180 72)" stroke-width="4.5" opacity=".82"/>
+            <ellipse cx="180" cy="72" rx="46" ry="44" transform="rotate(-12 180 72)" stroke-width="3.6" opacity=".72"/>
+          </g>
+          ${Array.from({ length: 18 }, (_, i) => {
+            const a = (i / 18) * Math.PI * 2;
+            const cx = (180 + Math.cos(a) * (36 + (i % 3) * 14)).toFixed(1);
+            const cy = (72 + Math.sin(a) * (18 + (i % 2) * 14)).toFixed(1);
+            const rot = ((a * 180) / Math.PI + 90).toFixed(0);
+            const col = i % 3 === 0 ? '#93e5ff' : i % 3 === 1 ? '#ffd88a' : '#d8b4fe';
+            return `<ellipse cx="${cx}" cy="${cy}" rx="8.5" ry="2.6" transform="rotate(${rot} ${cx} ${cy})" fill="${col}" opacity=".62"/>`;
+          }).join('')}
+        </svg>
+        <span class="preview-stat">32K Splats · 3DGS</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

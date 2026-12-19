@@ -84,6 +84,7 @@ export interface DemoDefinition {
     | 'voxel-sculpt'
     | 'clustered-lights'
     | 'black-hole'
+    | 'gaussian-splats'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -427,6 +428,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 广义相对论黑洞与吸积盘',
     mount: lazyDemo(() => import('../pages/blackHolePage')),
   },
+  {
+    id: 'gaussian-splats',
+    path: '/gaussian-splats',
+    number: '23',
+    title: '高斯泼溅点云画廊',
+    subtitle: '3D Gaussian Splatting · Radix Sort · EWA',
+    description:
+      '用 32,768 个各向异性三维高斯重建青铜浑天仪、琉璃盆景与幽海珊瑚礁。GPU 实时计算 EWA 协方差投影与 16 位基数深度排序，可随时切换排序与各向异性对比细节与半透明层次。',
+    category: 'interactive',
+    tags: ['3DGS', 'Radix Sort', 'EWA Splatting', 'Anisotropic'],
+    accent: '#c8a5ff',
+    previewVariant: 'gaussian-splats',
+    pageTitle: 'Hololith Forge · 高斯泼溅点云画廊',
+    mount: lazyDemo(() => import('../pages/splatsPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -436,7 +452,6 @@ export interface UpcomingIdea {
 }
 
 export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '高斯泼溅点云画廊', category: 'interactive', note: '候选实验 · 比较透明排序和各向异性高斯投影对细节的影响。' },
   { title: '浅水方程与水面波纹', category: 'compute', note: '候选实验 · 交互造波，观察波在岛屿间的折射和绕射。' },
   { title: '极光与高空辉光', category: 'shader', note: '候选实验 · 用体积积分表现极光帘幕和移动的发光条带。' },
 ];
