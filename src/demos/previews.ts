@@ -361,9 +361,7 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
   if (demo.previewVariant === 'battleship') {
     return `
       <div class="card-preview" aria-hidden="true">
-        <svg viewBox="0 0 1536 504" xmlns="http://www.w3.org/2000/svg">
-          <image href="${shipConcept}" width="1536" height="504" preserveAspectRatio="xMidYMin slice" />
-        </svg>
+        <img src="${shipConcept}" alt="" loading="lazy" decoding="async" />
         <span class="preview-stat">Crown of Ash · 6 Views</span>
       </div>
     `;
@@ -551,17 +549,17 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
         <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <radialGradient id="bh-sky"><stop stop-color="#844623"/><stop offset=".53" stop-color="#221621"/><stop offset="1" stop-color="#070d19"/></radialGradient>
+            <radialGradient id="bh-ring-glow"><stop offset=".58" stop-color="#ff9a4e" stop-opacity="0"/><stop offset=".76" stop-color="#ff9a4e" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a2e" stop-opacity="0"/></radialGradient>
             <linearGradient id="bh-gas" x2="1" y2="0"><stop stop-color="#df5320" stop-opacity=".1"/><stop offset=".28" stop-color="#ffaf55"/><stop offset=".48" stop-color="#fff0b9"/><stop offset=".7" stop-color="#ff8d31"/><stop offset="1" stop-color="#a82917" stop-opacity=".1"/></linearGradient>
-            <filter id="bh-halo" x="-40%" width="180%" y="-90%" height="280%"><feGaussianBlur stdDeviation="6"/></filter>
           </defs>
           <rect width="360" height="150" fill="url(#bh-sky)"/>
           ${Array.from({length:70},(_,i)=>`<circle fill="#ddeaff" cx="${(i*139)%357}" cy="${(i*i*61+17*i)%149}" r="${i%5?.45:1}" opacity=".58"/>`).join('')}
           <g transform="rotate(-8 180 76)">
-            <circle cx="180" cy="76" r="41" stroke="#ff9a4e" stroke-width="16" filter="url(#bh-halo)"/>
-            <path d="M-4 80Q75 61 106 58C140 53 139 18 180 18S222 53 254 58Q322 62 364 80" stroke="url(#bh-gas)" stroke-width="12" filter="url(#bh-halo)"/>
+            <circle cx="180" cy="76" r="64" fill="url(#bh-ring-glow)"/>
+            <path d="M-4 80Q75 61 106 58C140 53 139 18 180 18S222 53 254 58Q322 62 364 80" stroke="url(#bh-gas)" stroke-width="18" opacity=".28"/>
             ${[0,4,8,13].map((d,i)=>`<path d="M-4 80 Q69 ${60+d} 104 ${56+d} C133 ${51+d} 140 ${17+d} 180 ${17+d} S221 ${51+d} 256 ${56+d} Q298 ${60+d} 364 80" stroke="url(#bh-gas)" stroke-width="${i+1}" />`).join('')}
             <circle cx="180" cy="76" r="38" fill="#03040a" stroke="#fbc97d" stroke-width="1.7"/>
-            <ellipse cx="180" cy="81" rx="174" ry="10" fill="url(#bh-gas)" filter="url(#bh-halo)"/>
+            <ellipse cx="180" cy="81" rx="174" ry="15" fill="url(#bh-gas)" opacity=".28"/>
             <path d="M0 78Q141 105 360 78" stroke="url(#bh-gas)" stroke-width="9"/>
             <path d="M0 77Q165 99 360 77" stroke="url(#bh-gas)" stroke-width="2"/>
           </g>
@@ -638,18 +636,18 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
         <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="au-sky" x2="0" y2="1"><stop stop-color="#050b1b"/><stop offset=".65" stop-color="#0b2234"/><stop offset="1" stop-color="#07131f"/></linearGradient>
-            <linearGradient id="au-curtain" x2="0" y2="1"><stop stop-color="#d946ef" stop-opacity=".1"/><stop offset=".3" stop-color="#f43f5e" stop-opacity=".55"/><stop offset=".65" stop-color="#34f5b2" stop-opacity=".95"/><stop offset="1" stop-color="#a855f7" stop-opacity=".85"/></linearGradient>
-            <filter id="au-blur" x="-20%" width="140%" y="-20%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+            <linearGradient id="au-curtain" x2="0" y2="1"><stop stop-color="#d946ef" stop-opacity="0"/><stop offset=".28" stop-color="#f43f5e" stop-opacity=".45"/><stop offset=".65" stop-color="#34f5b2" stop-opacity=".75"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></linearGradient>
           </defs>
           <rect width="360" height="150" fill="url(#au-sky)"/>
           ${Array.from({ length: 48 }, (_, i) => `<circle fill="#e2f2ff" cx="${(i * 113 + 19) % 356}" cy="${(i * 47 + 7) % 92}" r="${i % 4 ? 0.6 : 1.15}" opacity=".65"/>`).join('')}
-          <path d="M-10 82 Q75 26 146 62 T370 38 L370 104 Q240 116 146 96 T-10 106 Z" fill="url(#au-curtain)" filter="url(#au-blur)" opacity=".75"/>
-          <path d="M18 76 Q110 18 194 56 T355 24" stroke="#6ee7b7" stroke-width="5" filter="url(#au-blur)"/>
-          <path d="M40 86 Q135 44 218 74 T360 54" stroke="#c084fc" stroke-width="3" opacity=".8"/>
+          <path d="M-10 82 Q75 26 146 62 T370 38 L370 104 Q240 116 146 96 T-10 106 Z" fill="url(#au-curtain)" opacity=".8"/>
+          <path d="M18 76 Q110 18 194 56 T355 24" stroke="#6ee7b7" stroke-width="14" stroke-linecap="round" opacity=".2"/>
+          <path d="M18 76 Q110 18 194 56 T355 24" stroke="#6ee7b7" stroke-width="4" stroke-linecap="round" opacity=".78"/>
+          <path d="M40 86 Q135 44 218 74 T360 54" stroke="#c084fc" stroke-width="3" opacity=".72"/>
           <path d="M0 106 L52 84 L96 98 L142 78 L184 102 L236 82 L292 96 L360 76 L360 112 L0 112 Z" fill="#091522"/>
           <rect y="112" width="360" height="38" fill="#071929"/>
-          <path d="M35 124 Q140 116 230 132 T345 122" stroke="#34f5b2" stroke-width="6" filter="url(#au-blur)" opacity=".45"/>
-          <path d="M80 136 Q180 128 290 138" stroke="#a855f7" stroke-width="3" filter="url(#au-blur)" opacity=".4"/>
+          <path d="M35 124 Q140 116 230 132 T345 122" stroke="#34f5b2" stroke-width="10" stroke-linecap="round" opacity=".22"/>
+          <path d="M80 136 Q180 128 290 138" stroke="#a855f7" stroke-width="5" stroke-linecap="round" opacity=".25"/>
         </svg>
         <span class="preview-stat">Volumetric · Airglow</span>
       </div>

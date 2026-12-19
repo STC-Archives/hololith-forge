@@ -129,75 +129,120 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
     });
   };
 
-  // --- 2. 渲染 Demo 卡片网格（含鼠标追光效果） ---
+  // --- 2. 预构建并缓存所有 Demo 卡片 DOM，筛选和搜索零 SVG 重解析 ---
+  const emptyStateEl = document.createElement('div');
+  emptyStateEl.className = 'empty-state';
+  emptyStateEl.innerHTML = '<p>暂无匹配的实验项目，试试切换分类或清空搜索词。</p>';
+
+  const cardEntries = DEMO_REGISTRY.map((demo) => {
+    const template = document.createElement('template');
+    template.innerHTML = `
+      <a
+        href="${demo.path}"
+        data-route="${demo.path}"
+        class="demo-card"
+        style="--card-accent: ${demo.accent}"
+      >
+        ${renderPreviewArtwork(demo)}
+        <div class="card-body">
+          <div class="card-top-meta">
+            <span class="card-number">STC-${demo.number}</span>
+            <span class="card-cat">${DEMO_CATEGORY_LABELS[demo.category]}</span>
+          </div>
+          <h2 class="card-title">${demo.title}</h2>
+          <p class="card-subtitle">${demo.subtitle}</p>
+          <p class="card-desc">${demo.description}</p>
+          <div class="card-tags">
+            ${demo.tags.map((tag) => `<span class="tag-chip">${tag}</span>`).join('')}
+          </div>
+          <div class="card-cta">
+            <span>激活全息投影</span>
+            <span class="cta-arrow" aria-hidden="true">→</span>
+          </div>
+        </div>
+      </a>
+    `.trim();
+    const el = template.content.firstElementChild as HTMLAnchorElement;
+    const haystack = [
+      `STC-${demo.number}`,
+      demo.title,
+      demo.subtitle,
+      demo.description,
+      DEMO_CATEGORY_LABELS[demo.category],
+      ...demo.tags,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return { demo, el, haystack };
+  });
+
   const renderCards = () => {
     const q = query.trim().toLowerCase();
-    const filtered = DEMO_REGISTRY.filter((demo) => {
-      if (activeCategory !== 'all' && demo.category !== activeCategory) {
-        return false;
-      }
-      if (!q) return true;
-      const haystack = [
-        `STC-${demo.number}`,
-        demo.title,
-        demo.subtitle,
-        demo.description,
-        DEMO_CATEGORY_LABELS[demo.category],
-        ...demo.tags,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-
-    if (filtered.length === 0) {
-      gridEl.innerHTML = `
-        <div class="empty-state">
-          <p>暂无匹配的实验项目，试试切换分类或清空搜索词。</p>
-        </div>
-      `;
+    const visible: HTMLElement[] = [];
+    for (const entry of cardEntries) {
+      if (activeCategory !== 'all' && entry.demo.category !== activeCategory) continue;
+      if (q && !entry.haystack.includes(q)) continue;
+      visible.push(entry.el);
+    }
+    if (visible.length === 0) {
+      gridEl.replaceChildren(emptyStateEl);
       return;
     }
-
-    gridEl.innerHTML = filtered
-      .map(
-        (demo) => `
-        <a
-          href="${demo.path}"
-          data-route="${demo.path}"
-          class="demo-card"
-          style="--card-accent: ${demo.accent}"
-        >
-          ${renderPreviewArtwork(demo)}
-          <div class="card-body">
-            <div class="card-top-meta">
-              <span class="card-number">STC-${demo.number}</span>
-              <span class="card-cat">${DEMO_CATEGORY_LABELS[demo.category]}</span>
-            </div>
-            <h2 class="card-title">${demo.title}</h2>
-            <p class="card-subtitle">${demo.subtitle}</p>
-            <p class="card-desc">${demo.description}</p>
-            <div class="card-tags">
-              ${demo.tags.map((tag) => `<span class="tag-chip">${tag}</span>`).join('')}
-            </div>
-            <div class="card-cta">
-              <span>激活全息投影</span>
-              <span class="cta-arrow" aria-hidden="true">→</span>
-            </div>
-          </div>
-        </a>
-      `,
-      )
-      .join('');
-
-    gridEl.querySelectorAll<HTMLElement>('.demo-card').forEach((card) => {
-      card.addEventListener('pointermove', (e) => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
-      });
-    });
+    gridEl.replaceChildren(...visible);
   };
+
+  // 单一委托鼠标追光 + rAF 节流 + 悬停缓存 Rect，避免高频触发布局重算
+  const events = new AbortController();
+  let hoveredCard: HTMLElement | null = null;
+  let hoveredRect: DOMRect | null = null;
+  let pendingX = 0;
+  let pendingY = 0;
+  let pointerRaf = 0;
+
+  gridEl.addEventListener(
+    'pointerover',
+    (e) => {
+      const card = (e.target as Element | null)?.closest<HTMLElement>('.demo-card') ?? null;
+      if (card !== hoveredCard) {
+        hoveredCard = card;
+        hoveredRect = card ? card.getBoundingClientRect() : null;
+      }
+    },
+    { signal: events.signal, passive: true },
+  );
+  gridEl.addEventListener(
+    'pointerleave',
+    () => {
+      hoveredCard = null;
+      hoveredRect = null;
+    },
+    { signal: events.signal, passive: true },
+  );
+  gridEl.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!hoveredCard) return;
+      pendingX = e.clientX;
+      pendingY = e.clientY;
+      if (pointerRaf) return;
+      pointerRaf = requestAnimationFrame(() => {
+        pointerRaf = 0;
+        if (!hoveredCard) return;
+        const rect = hoveredRect ?? hoveredCard.getBoundingClientRect();
+        hoveredRect = rect;
+        hoveredCard.style.setProperty('--mx', `${pendingX - rect.left}px`);
+        hoveredCard.style.setProperty('--my', `${pendingY - rect.top}px`);
+      });
+    },
+    { signal: events.signal, passive: true },
+  );
+  root.addEventListener(
+    'scroll',
+    () => {
+      hoveredRect = null;
+    },
+    { signal: events.signal, passive: true },
+  );
 
   renderFilterPills();
   renderCards();
@@ -206,11 +251,10 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
     query = searchInput.value;
     renderCards();
   };
-  searchInput.addEventListener('input', onSearch);
+  searchInput.addEventListener('input', onSearch, { signal: events.signal });
 
-  // --- 3. 挂载轻量 WebGPU + TSL 地形等高线氛围背景 ---
+  // --- 3. 挂载轻量原生 WebGPU 等高线氛围背景 ---
   gpuBadgeEl.textContent = 'COGITATOR INIT…';
-  const events = new AbortController();
   const meter = bindFrameMeter(root, events.signal);
   mountHomeBackdrop(backdropHost, meter.frame)
     .then((handle) => {
@@ -233,8 +277,8 @@ export async function mountHomePage(root: HTMLElement): Promise<PageInstance> {
   return {
     dispose: () => {
       disposed = true;
+      if (pointerRaf) cancelAnimationFrame(pointerRaf);
       events.abort();
-      searchInput.removeEventListener('input', onSearch);
       backdrop?.dispose();
       backdrop = null;
     },
