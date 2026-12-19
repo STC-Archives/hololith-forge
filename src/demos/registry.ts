@@ -1,20 +1,4 @@
 import type { PageMountFn } from '../router/createRouter';
-import { mountParticlesPage } from '../pages/particlesPage';
-import { mountRubikPage } from '../pages/rubikPage';
-import { mountBoidsPage } from '../pages/boidsPage';
-import { mountRaymarchingPage } from '../pages/raymarchingPage';
-import { mountFluidPage } from '../pages/fluidPage';
-import { mountClothPage } from '../pages/clothPage';
-import { mountMaterialsPage } from '../pages/materialsPage';
-import { mountCullingPage } from '../pages/cullingPage';
-import { mountCloudsPage } from '../pages/cloudsPage';
-import { mountReactionDiffusionPage } from '../pages/reactionDiffusionPage';
-import { mountPathTracerPage } from '../pages/pathtracerPage';
-import { mountInkLandscapePage } from '../pages/inkLandscapePage';
-import { mountOceanPage } from '../pages/oceanPage';
-import { mountBattleshipPage } from '../pages/battleshipPage';
-import { mountPlanetPage } from '../pages/planetPage';
-import { mountCollisionBoxPage } from '../pages/collisionBoxPage';
 
 export type DemoCategory = 'compute' | 'interactive' | 'shader';
 
@@ -31,16 +15,17 @@ export type DemoMount = (
 
 // The route may change while a chunk is loading. A detached placeholder
 // means a later navigation owns the root and must not be overwritten.
-function lazyDemo(load: () => Promise<{ default: DemoMount }>): DemoMount {
+function lazyDemo(load: () => Promise<DemoMount | { default: DemoMount }>): DemoMount {
   return async (root, demos, current) => {
     const pending = document.createElement('div');
     pending.className = 'lab-loading';
     pending.textContent = '正在加载' + current.title + '…';
     root.replaceChildren(pending);
     try {
-      const module = await load();
+      const loaded = await load();
       if (!pending.isConnected) return { dispose() {} };
-      return module.default(root, demos, current);
+      const mount = typeof loaded === 'function' ? loaded : loaded.default;
+      return mount(root, demos, current);
     } catch (error) {
       if (pending.isConnected) {
         pending.textContent = '实验加载失败，请刷新页面重试。';
@@ -113,7 +98,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#22d3ee',
     previewVariant: 'particles',
     pageTitle: 'Hololith Forge · WebGPU 大规模粒子',
-    mount: mountParticlesPage,
+    mount: lazyDemo(() => import('../pages/particlesPage').then(m => m.mountParticlesPage)),
   },
   {
     id: 'rubik',
@@ -128,7 +113,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#f59e0b',
     previewVariant: 'rubik',
     pageTitle: 'Hololith Forge · 高阶魔方模拟器',
-    mount: mountRubikPage,
+    mount: lazyDemo(() => import('../pages/rubikPage').then(m => m.mountRubikPage)),
   },
   {
     id: 'boids',
@@ -143,7 +128,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#a78bfa',
     previewVariant: 'boids',
     pageTitle: 'Hololith Forge · GPU 空间哈希 Boids 3D',
-    mount: mountBoidsPage,
+    mount: lazyDemo(() => import('../pages/boidsPage').then(m => m.mountBoidsPage)),
   },
   {
     id: 'raymarching',
@@ -158,7 +143,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#f472b6',
     previewVariant: 'raymarching',
     pageTitle: 'Hololith Forge · TSL Raymarching & 3D SDF',
-    mount: mountRaymarchingPage,
+    mount: lazyDemo(() => import('../pages/raymarchingPage').then(m => m.mountRaymarchingPage)),
   },
   {
     id: 'fluid',
@@ -173,7 +158,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#38bdf8',
     previewVariant: 'fluid',
     pageTitle: 'Hololith Forge · 3D SPH 粒子流体',
-    mount: mountFluidPage,
+    mount: lazyDemo(() => import('../pages/fluidPage').then(m => m.mountFluidPage)),
   },
   {
     id: 'cloth',
@@ -188,7 +173,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#ec4899',
     previewVariant: 'cloth',
     pageTitle: 'Hololith Forge · GPU PBD 布料模拟',
-    mount: mountClothPage,
+    mount: lazyDemo(() => import('../pages/clothPage').then(m => m.mountClothPage)),
   },
   {
     id: 'materials',
@@ -203,7 +188,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#10b981',
     previewVariant: 'materials',
     pageTitle: 'Hololith Forge · TSL PBR 材质球工坊',
-    mount: mountMaterialsPage,
+    mount: lazyDemo(() => import('../pages/materialsPage').then(m => m.mountMaterialsPage)),
   },
   {
     id: 'culling',
@@ -218,7 +203,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#eab308',
     previewVariant: 'culling',
     pageTitle: 'Hololith Forge · GPU 视锥剔除与 Indirect Draw',
-    mount: mountCullingPage,
+    mount: lazyDemo(() => import('../pages/cullingPage').then(m => m.mountCullingPage)),
   },
   {
     id: 'clouds',
@@ -233,7 +218,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#fb923c',
     previewVariant: 'clouds',
     pageTitle: 'Hololith Forge · 实时体积云与大气散射',
-    mount: mountCloudsPage,
+    mount: lazyDemo(() => import('../pages/cloudsPage').then(m => m.mountCloudsPage)),
   },
   {
     id: 'reaction-diffusion',
@@ -248,7 +233,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#14b8a6',
     previewVariant: 'reaction',
     pageTitle: 'Hololith Forge · Gray-Scott 反应扩散',
-    mount: mountReactionDiffusionPage,
+    mount: lazyDemo(() => import('../pages/reactionDiffusionPage').then(m => m.mountReactionDiffusionPage)),
   },
   {
     id: 'pathtracer',
@@ -263,7 +248,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#f43f5e',
     previewVariant: 'pathtracer',
     pageTitle: 'Hololith Forge · Compute 路径追踪器',
-    mount: mountPathTracerPage,
+    mount: lazyDemo(() => import('../pages/pathtracerPage').then(m => m.mountPathTracerPage)),
   },
   {
     id: 'ink-landscape',
@@ -278,7 +263,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#c83e2b',
     previewVariant: 'ink',
     pageTitle: 'Hololith Forge · 水墨山水 · 烟雨行舟',
-    mount: mountInkLandscapePage,
+    mount: lazyDemo(() => import('../pages/inkLandscapePage').then(m => m.mountInkLandscapePage)),
   },
   {
     id: 'ocean',
@@ -293,7 +278,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#5ddbd5',
     previewVariant: 'ocean',
     pageTitle: 'Hololith Forge · WebGPU FFT 频谱海洋',
-    mount: mountOceanPage,
+    mount: lazyDemo(() => import('../pages/oceanPage').then(m => m.mountOceanPage)),
   },
   {
     id: 'battleship',
@@ -308,7 +293,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#d6ad69',
     previewVariant: 'battleship',
     pageTitle: 'Hololith Forge · 哥特战列舰「烬冕号」',
-    mount: mountBattleshipPage,
+    mount: lazyDemo(() => import('../pages/battleshipPage').then(m => m.mountBattleshipPage)),
   },
   {
     id: 'planet',
@@ -323,7 +308,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#68b5fc',
     previewVariant: 'planet',
     pageTitle: 'Hololith Forge · 过程化星球地形与大气环',
-    mount: mountPlanetPage,
+    mount: lazyDemo(() => import('../pages/planetPage').then(m => m.mountPlanetPage)),
   },
   {
     id: 'collision-box',
@@ -338,7 +323,7 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     accent: '#60ead7',
     previewVariant: 'collision-box',
     pageTitle: 'Hololith Forge · WebGPU 柔体与刚体物理碰撞箱',
-    mount: mountCollisionBoxPage,
+    mount: lazyDemo(() => import('../pages/collisionBoxPage').then(m => m.mountCollisionBoxPage)),
   },
   {
     id: 'radiance-cascades',
