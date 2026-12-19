@@ -86,6 +86,7 @@ export interface DemoDefinition {
     | 'black-hole'
     | 'gaussian-splats'
     | 'shallow-water'
+    | 'aurora'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -459,6 +460,21 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 浅水方程与水面波纹',
     mount: lazyDemo(() => import('../pages/shallowWaterPage')),
   },
+  {
+    id: 'aurora',
+    path: '/aurora',
+    number: '25',
+    title: '极光与高空辉光',
+    subtitle: 'Volumetric Raymarch · Airglow · HDR Bloom',
+    description:
+      '沿球面大气壳层做体积光线积分，按海拔叠加氮离子紫红下缘、557.7 nm 氧绿主帘幕、630.0 nm 深红冠层与 91 km 高空辉光，并附带雪峰剪影与峡湾水面倒影。',
+    category: 'shader',
+    tags: ['Volumetric', 'Aurora', 'Airglow', 'HDR Bloom'],
+    accent: '#4ef2b8',
+    previewVariant: 'aurora',
+    pageTitle: 'Hololith Forge · 极光与高空辉光',
+    mount: lazyDemo(() => import('../pages/auroraPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -467,6 +483,4 @@ export interface UpcomingIdea {
   note: string;
 }
 
-export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  { title: '极光与高空辉光', category: 'shader', note: '候选实验 · 用体积积分表现极光帘幕和移动的发光条带。' },
-];
+export const UPCOMING_IDEAS: UpcomingIdea[] = [];

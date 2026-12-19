@@ -632,6 +632,30 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'aurora') {
+    return `
+      <div class="card-preview preview-aurora" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="au-sky" x2="0" y2="1"><stop stop-color="#050b1b"/><stop offset=".65" stop-color="#0b2234"/><stop offset="1" stop-color="#07131f"/></linearGradient>
+            <linearGradient id="au-curtain" x2="0" y2="1"><stop stop-color="#d946ef" stop-opacity=".1"/><stop offset=".3" stop-color="#f43f5e" stop-opacity=".55"/><stop offset=".65" stop-color="#34f5b2" stop-opacity=".95"/><stop offset="1" stop-color="#a855f7" stop-opacity=".85"/></linearGradient>
+            <filter id="au-blur" x="-20%" width="140%" y="-20%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+          </defs>
+          <rect width="360" height="150" fill="url(#au-sky)"/>
+          ${Array.from({ length: 48 }, (_, i) => `<circle fill="#e2f2ff" cx="${(i * 113 + 19) % 356}" cy="${(i * 47 + 7) % 92}" r="${i % 4 ? 0.6 : 1.15}" opacity=".65"/>`).join('')}
+          <path d="M-10 82 Q75 26 146 62 T370 38 L370 104 Q240 116 146 96 T-10 106 Z" fill="url(#au-curtain)" filter="url(#au-blur)" opacity=".75"/>
+          <path d="M18 76 Q110 18 194 56 T355 24" stroke="#6ee7b7" stroke-width="5" filter="url(#au-blur)"/>
+          <path d="M40 86 Q135 44 218 74 T360 54" stroke="#c084fc" stroke-width="3" opacity=".8"/>
+          <path d="M0 106 L52 84 L96 98 L142 78 L184 102 L236 82 L292 96 L360 76 L360 112 L0 112 Z" fill="#091522"/>
+          <rect y="112" width="360" height="38" fill="#071929"/>
+          <path d="M35 124 Q140 116 230 132 T345 122" stroke="#34f5b2" stroke-width="6" filter="url(#au-blur)" opacity=".45"/>
+          <path d="M80 136 Q180 128 290 138" stroke="#a855f7" stroke-width="3" filter="url(#au-blur)" opacity=".4"/>
+        </svg>
+        <span class="preview-stat">Volumetric · Airglow</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>
