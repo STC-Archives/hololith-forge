@@ -75,6 +75,9 @@ export interface DemoDefinition {
     | 'meshlets'
     | 'mpm'
     | 'spectral-caustics'
+    | 'erosion'
+    | 'svo'
+    | 'hair'
     | 'generic';
   pageTitle: string;
   mount: DemoMount;
@@ -508,6 +511,51 @@ export const DEMO_REGISTRY: DemoDefinition[] = [
     pageTitle: 'Hololith Forge · 光谱焦散与物理棱镜色散',
     mount: lazyDemo(() => import('../pages/spectralPage')),
   },
+  {
+    id: 'erosion',
+    path: '/erosion',
+    number: '29',
+    title: '程序化水力侵蚀与流域演化',
+    subtitle: 'Pipe-Model Hydrology · Thermal Talus · 256×256',
+    description:
+      '在 256×256 GPU 网格上耦合虚拟管道浅水径流、上游泥沙输运沉积与热休止角滑坡，实时观察冰川峰脊、火山破口与黄土峡谷的河谷切割和冲积扇生长，支持交互降雨与地形塑形笔刷。',
+    category: 'compute',
+    tags: ['Hydraulic Erosion', 'Thermal Talus', 'Watershed', 'WebGPU Compute'],
+    accent: '#5bd6a8',
+    previewVariant: 'erosion',
+    pageTitle: 'Hololith Forge · 程序化水力侵蚀与流域演化',
+    mount: lazyDemo(() => import('../pages/erosionPage')),
+  },
+  {
+    id: 'svo',
+    path: '/svo',
+    number: '30',
+    title: '稀疏体素八叉树实时光线追踪',
+    subtitle: '128³ Sparse Octree · Cone Soft Shadows · Real-Time Carve',
+    description:
+      '将 128³（209 万体素）微雕哥特圣堡、悬空千柱神庙与立体像素园林压缩为紧凑 GPU 稀疏八叉树，实时执行层级空域跳跃光线追踪、八叉树软阴影、体素 AO 与交互凿刻破坏。',
+    category: 'shader',
+    tags: ['SVO', 'Voxel Raytracing', 'Soft Shadows', 'Interactive Carve'],
+    accent: '#ff9f68',
+    previewVariant: 'svo',
+    pageTitle: 'Hololith Forge · 稀疏体素八叉树实时光线追踪',
+    mount: lazyDemo(() => import('../pages/svoPage')),
+  },
+  {
+    id: 'hair',
+    path: '/hair',
+    number: '31',
+    title: '弹性发丝动力学与各向异性着色',
+    subtitle: '5,120 Strands · Register XPBD · Marschner Dual-Specular',
+    description:
+      '单线程驻留寄存器并行求解 5,120 根（81,920 顶点）发丝的 XPBD 拉伸与 Cosserat 局部标架弯曲约束，结合 3D 湍流风场、交互拨发与 Marschner R/TRT/TT 各向异性双高光着色。',
+    category: 'compute',
+    tags: ['Hair XPBD', 'Marschner', 'Anisotropic', '5K Strands'],
+    accent: '#c4a3ff',
+    previewVariant: 'hair',
+    pageTitle: 'Hololith Forge · 弹性发丝动力学与各向异性着色',
+    mount: lazyDemo(() => import('../pages/hairPage')),
+  },
 ];
 
 export interface UpcomingIdea {
@@ -516,20 +564,4 @@ export interface UpcomingIdea {
   note: string;
 }
 
-export const UPCOMING_IDEAS: UpcomingIdea[] = [
-  {
-    title: '程序化水力侵蚀与流域演化',
-    category: 'compute',
-    note: '候选实验 · 耦合径流冲刷与热滑坡沉积，实时观察河谷切割、冲积扇生长与山脊地貌演化。',
-  },
-  {
-    title: '稀疏体素八叉树实时光线追踪',
-    category: 'shader',
-    note: '候选实验 · 在 GPU 上沿稀疏八叉树层级步进百万级微雕体素建筑，支持实时破坏与软阴影。',
-  },
-  {
-    title: '弹性发丝动力学与各向异性着色',
-    category: 'compute',
-    note: '候选实验 · 用弹性杆约束并行求解数万根发丝的弯曲扭转，结合 Marschner 双高光着色。',
-  },
-];
+export const UPCOMING_IDEAS: UpcomingIdea[] = [];

@@ -733,6 +733,139 @@ export function renderPreviewArtwork(demo: DemoDefinition): string {
     `;
   }
 
+  if (demo.previewVariant === 'erosion') {
+    return `
+      <div class="card-preview preview-erosion" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="er-sky" x2="0" y2="1">
+              <stop stop-color="#0b1a29"/>
+              <stop offset=".6" stop-color="#193a47"/>
+              <stop offset="1" stop-color="#0a161c"/>
+            </linearGradient>
+            <linearGradient id="er-ridge" x1="0" y1="0" x2="0" y2="1">
+              <stop stop-color="#d8ece8"/>
+              <stop offset=".32" stop-color="#698b7f"/>
+              <stop offset=".7" stop-color="#3f5d52"/>
+              <stop offset="1" stop-color="#1d2c2d"/>
+            </linearGradient>
+            <linearGradient id="er-river" x1="0" y1="0" x2="1" y2="1">
+              <stop stop-color="#99f6e4"/>
+              <stop offset=".55" stop-color="#5bd6a8"/>
+              <stop offset="1" stop-color="#0ea5e9"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#er-sky)"/>
+          <path d="M0 98 L48 64 L92 78 L148 34 L204 72 L254 42 L310 74 L360 58 L360 132 L0 132 Z" fill="#172c35" opacity=".72"/>
+          <path d="M-8 118 L52 74 L106 86 L168 28 L224 76 L278 48 L368 104 L368 140 L-8 140 Z" fill="url(#er-ridge)"/>
+          <path d="M168 28 L152 52 L170 46 L186 58 Z" fill="#eef9f7" opacity=".88"/>
+          <path d="M278 48 L266 64 L281 60 L293 69 Z" fill="#dff4f0" opacity=".74"/>
+          <path d="M168 38 C 160 58, 138 72, 148 92 C 156 108, 126 118, 92 134" stroke="url(#er-river)" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M276 58 C 254 76, 224 84, 212 102 C 200 118, 166 122, 138 134" stroke="url(#er-river)" stroke-width="2.6" stroke-linecap="round" opacity=".88"/>
+          <path d="M108 88 C 122 96, 136 100, 146 106" stroke="#7cecd3" stroke-width="1.6" stroke-linecap="round" opacity=".78"/>
+          <path d="M52 128 Q 140 116, 220 124 T 360 118" stroke="#5bd6a8" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <path d="M0 130 L360 130 L360 150 L0 150 Z" fill="#111d24"/>
+          <path d="M0 134 H360 M0 142 H360" stroke="#334c54" stroke-width="1" opacity=".55"/>
+        </svg>
+        <span class="preview-stat">256² · Hydraulic Erosion</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'svo') {
+    return `
+      <div class="card-preview preview-svo" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="svo-bg" x2="1" y2="1">
+              <stop stop-color="#110e1c"/>
+              <stop offset=".55" stop-color="#1f1828"/>
+              <stop offset="1" stop-color="#0d111d"/>
+            </linearGradient>
+            <radialGradient id="svo-glow" cx="50%" cy="46%" r="48%">
+              <stop stop-color="#ff9f68" stop-opacity=".42"/>
+              <stop offset="1" stop-color="#ff9f68" stop-opacity="0"/>
+            </radialGradient>
+            <g id="svo-vox">
+              <polygon points="0,-8 10,-3 0,2 -10,-3" fill="#f7c89c"/>
+              <polygon points="-10,-3 0,2 0,12 -10,7" fill="#c97b4b"/>
+              <polygon points="0,2 10,-3 10,7 0,12" fill="#8f4c34"/>
+            </g>
+          </defs>
+          <rect width="360" height="150" fill="url(#svo-bg)"/>
+          <ellipse cx="180" cy="74" rx="112" ry="60" fill="url(#svo-glow)"/>
+          <g stroke="#ff9f68" stroke-opacity=".28" stroke-width="1">
+            <polygon points="180,14 256,52 256,118 180,146 104,118 104,52"/>
+            <path d="M180 14V146M104 52L180 86L256 52M142 33L218 69M218 33L142 69"/>
+          </g>
+          <g stroke="#7dd3fc" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 3">
+            <polygon points="180,38 218,57 218,92 180,108 142,92 142,57"/>
+            <line x1="48" y1="36" x2="150" y2="66"/>
+            <line x1="56" y1="54" x2="144" y2="78"/>
+          </g>
+          <use href="#svo-vox" transform="translate(150 96)"/>
+          <use href="#svo-vox" transform="translate(170 106)"/>
+          <use href="#svo-vox" transform="translate(190 106)"/>
+          <use href="#svo-vox" transform="translate(210 96)"/>
+          <use href="#svo-vox" transform="translate(160 84)"/>
+          <use href="#svo-vox" transform="translate(180 94)"/>
+          <use href="#svo-vox" transform="translate(200 84)"/>
+          <use href="#svo-vox" transform="translate(170 72)"/>
+          <use href="#svo-vox" transform="translate(190 72)"/>
+          <use href="#svo-vox" transform="translate(180 56)"/>
+          <use href="#svo-vox" transform="translate(180 42)"/>
+          <circle cx="180" cy="78" r="4.5" fill="#fff2b8"/>
+          <circle cx="150" cy="86" r="3" fill="#67e8f9" opacity=".88"/>
+          <circle cx="210" cy="86" r="3" fill="#67e8f9" opacity=".88"/>
+        </svg>
+        <span class="preview-stat">128³ · Sparse Octree</span>
+      </div>
+    `;
+  }
+
+  if (demo.previewVariant === 'hair') {
+    return `
+      <div class="card-preview preview-hair" aria-hidden="true">
+        <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="hr-bg" cx="46%" cy="44%" r="60%">
+              <stop stop-color="#291d46"/>
+              <stop offset="1" stop-color="#090814"/>
+            </radialGradient>
+            <linearGradient id="hr-strand" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6d4ab8"/>
+              <stop offset="34%" stop-color="#e9dcff"/>
+              <stop offset="56%" stop-color="#c4a3ff"/>
+              <stop offset="78%" stop-color="#f472b6"/>
+              <stop offset="100%" stop-color="#4c287a" stop-opacity=".2"/>
+            </linearGradient>
+            <linearGradient id="hr-rim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#a78bfa" stop-opacity=".2"/>
+              <stop offset="45%" stop-color="#ffffff" stop-opacity=".92"/>
+              <stop offset="72%" stop-color="#f0abfc" stop-opacity=".68"/>
+              <stop offset="100%" stop-color="#c4a3ff" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="150" fill="url(#hr-bg)"/>
+          <circle cx="118" cy="72" r="28" fill="#151226" stroke="#7c68a8" stroke-opacity=".45" stroke-width="1.4"/>
+          <path d="M98 128 C 98 104, 108 96, 118 96 C 128 96, 138 104, 138 128 Z" fill="#151226"/>
+          ${Array.from({ length: 13 }, (_, i) => {
+            const y0 = 38 + i * 4.4;
+            const c1y = 22 + i * 5.2;
+            const c2y = 92 + i * 3.8;
+            const y1 = 44 + i * 7.2;
+            const w = i % 3 === 0 ? 3.2 : 2.1;
+            const op = (0.58 + (i % 4) * 0.1).toFixed(2);
+            return `<path d="M108 ${y0.toFixed(1)} C 166 ${c1y.toFixed(1)}, 226 ${c2y.toFixed(1)}, 334 ${y1.toFixed(1)}" stroke="url(#hr-strand)" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
+          }).join('')}
+          <path d="M126 46 C 176 34, 224 72, 294 58" stroke="url(#hr-rim)" stroke-width="4.2" stroke-linecap="round" opacity=".78"/>
+          <path d="M122 66 C 180 56, 232 98, 312 82" stroke="url(#hr-rim)" stroke-width="2.4" stroke-linecap="round" opacity=".62"/>
+        </svg>
+        <span class="preview-stat">5K Strands · Marschner</span>
+      </div>
+    `;
+  }
+
   return `
     <div class="card-preview preview-generic" aria-hidden="true">
       <span class="preview-stat">WebGPU · TSL</span>

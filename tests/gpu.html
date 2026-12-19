@@ -17,6 +17,9 @@ import { checkAurora } from './aurora-gpu.mjs';
 import { checkMeshlets } from './meshlets-gpu.mjs';
 import { checkMpm } from './mpm-gpu.mjs';
 import { checkSpectral } from './spectral-gpu.mjs';
+import { checkErosion } from './erosion-gpu.mjs';
+import { checkSvo } from './svo-gpu.mjs';
+import { checkHair } from './hair-gpu.mjs';
 import { prefixSum } from '../src/gpu/prefixSum.ts';
 
 const result = document.querySelector('#result');
@@ -61,8 +64,11 @@ try {
   const meshlets = await checkMeshlets(gpu);
   const mpm = await checkMpm(gpu);
   const spectral = await checkSpectral(gpu);
+  const erosion = await checkErosion(gpu);
+  const svo = await checkSvo(gpu);
+  const hair = await checkHair(gpu);
   gpu.dispose();
-  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + noise + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits + '\n' + splats + '\n' + shallow + '\n' + aurora + '\n' + meshlets + '\n' + mpm + '\n' + spectral;
+  result.textContent = 'PASS · GPU 排他前缀和及总量逐项比对通过，长度 ' + lengths.join(' / ') + '\n' + noise + '\n' + rays + '\n' + wind + '\n' + clusters + '\n' + orbits + '\n' + splats + '\n' + shallow + '\n' + aurora + '\n' + meshlets + '\n' + mpm + '\n' + spectral + '\n' + erosion + '\n' + svo + '\n' + hair;
 } catch (error) {
   result.textContent = 'FAIL · ' + error.message;
 } finally {

@@ -6,6 +6,7 @@ const routes = [
   'radiance-cascades', 'wind-tunnel', 'walker', 'voxel-sculpt', 'clustered-lights', 'black-hole',
   'gaussian-splats', 'shallow-water', 'aurora',
   'meshlets', 'mpm', 'spectral-caustics',
+  'erosion', 'svo', 'hair',
 ];
 
 // Run only in the isolated benchmark page. Collect timestamps once after
